@@ -105,20 +105,30 @@ async function fetchReviews() {
 
   ratingEl.innerHTML = `⭐ ${avgRating} <small>(${reviewCount} reviews)</small>`;
 
-  container.innerHTML = data.map(r => `
-    <div class="review-item review-card">
-      <img src="assets/img/Avatar.jpg" class="review-avatar" alt="Profile Logo">
-      <div class="review-content">
-        <div class="review-header">
-          <strong>${r.username || 'Anonymous'}</strong>
-          <div class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(10 - r.rating)}
-          <span class="rating-number">${r.rating}/10</span></div>
+  container.innerHTML = data.map(r => {
+    const score = Math.max(0, Math.min(10, parseInt(r.rating || 0, 10)));
+    const dateStr = r.created_at
+      ? new Date(r.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+      : '';
+    return `
+      <div class="review-item review-card">
+        <div class="review-header-row">
+          <div class="review-user-info">
+            <img src="assets/img/Avatar.jpg" class="review-avatar" alt="Avatar">
+            <div class="review-user-meta">
+              <strong>${r.username || 'Anonymous'}</strong>
+              <span class="review-date">${dateStr}</span>
+            </div>
+          </div>
+          <div class="review-rating-badge">
+            <span class="stars">${'★'.repeat(score)}${'☆'.repeat(10 - score)}</span>
+            <span class="rating-number">${score}/10</span>
+          </div>
         </div>
         <p class="review-text-content">${r.review_text?.replace(/\n/g, '<br>') || '(Tanpa komentar)'}</p>
-        <small>${new Date(r.created_at).toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' })}</small>
       </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 async function checkIfUserHasReviewed() {

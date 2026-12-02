@@ -197,167 +197,152 @@
 .rating-input {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  flex-wrap: wrap;
+  gap: 1.2rem;
   margin-bottom: 1.5rem;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   color: #fff;
 }
 
 .imdb-rating-input {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .imdb-rating-input span {
-  width: 50px;
-  height: 50px;
-  background: #2a2a2a;
-  color: #999;
-  font-weight: bold;
-  font-size: 1.4rem;
+  width: 42px;
+  height: 42px;
+  background: #242424;
+  color: #aaa;
+  font-weight: 700;
+  font-size: 1.1rem;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 10px;
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition: all 0.2s ease;
   user-select: none;
 }
 
 .imdb-rating-input span:hover {
   background: #f5c518;
   color: #000;
-  transform: scale(1.15);
+  transform: scale(1.1);
 }
 
 .imdb-rating-input span.active {
   background: #f5c518;
   color: #000;
-  transform: scale(1.1);
 }
 
 .rating-display {
-  font-size: 2.8rem;
-  font-weight: bold;
+  font-size: 2rem;
+  font-weight: 800;
   color: #f5c518;
 }
 
 .rating-display small {
-  font-size: 1.4rem;
-  color: #aaa;
+  font-size: 1.1rem;
+  color: #888;
 }
 
 /* REVIEW CARD */
+.reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
 .review-card {
-    background: #141414;
-    border: 1px solid #333;
-    border-radius: 12px;
-    padding: 1.8rem 2rem;
-    margin-bottom: 1.8rem;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  background: #141414;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 1.5rem 1.8rem;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
 .review-card:hover {
-    border-color: #E50914;
-    transform: translateY(-4px);
-    box-shadow: 0 12px 30px rgba(229, 9, 20, 0.2);
+  border-color: rgba(229, 9, 20, 0.5);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
 }
 
-.review-header-flex { 
-    display: flex;
-    flex-direction: column; 
-    align-items: flex-start;
-    margin-bottom: 0;
+.review-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.review-header{
-  top: 20px;
-  margin-top: -85px;
+.review-user-info {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
 }
 
 .review-avatar {
-    width: 32px; 
-    height: 32px;
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: #333; 
-    color: #E50914;
-    font-size: 1.2rem;
-    object-fit: cover;
-    border: 2px solid #444;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(229, 9, 20, 0.45);
+  flex-shrink: 0;
+}
+
+.review-user-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.review-user-meta strong {
+  font-size: 1.05rem;
+  color: #fff;
+  font-weight: 700;
+}
+
+.review-date {
+  font-size: 0.8rem;
+  color: #888;
+}
+
+.review-rating-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .stars {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 30px;
-    color: #ffdd00;
-    margin-left: 0px; 
-    margin-bottom: 0px;
-    margin-top: 8px;
+  font-size: 1.05rem;
+  letter-spacing: 2px;
+  color: #f5c518;
+  line-height: 1;
 }
 
 .rating-number {
-    color: #E50914; 
-    font-weight: 900;
-    font-size: 1.3rem;
-    background: rgba(229, 9, 20, 0.15);
-    padding: 4px 10px;
-    margin-left: -70px;
-    border-radius: 8px;
-    min-width: 56px;
-    text-align: center;
-}
-.review-user-info {
-    display: flex;
-    align-items: center; 
-    gap: 12px;
-    margin-bottom: 5px;
-}
-
-.review-user-info strong { 
-    font-size: 1.35rem;
-    color: #E50914;
-    font-weight: 700;
-}
-
-.review-header strong {
-  font-size: 1.35rem;
-  color: #E50914;
-  font-weight: 700;
-  margin-right: 8px;
-}
-
-.imdb-rating {
-  background: #f5c518;
-  color: #000;
-  font-weight: 900;
-  font-size: 1.35rem;
-  padding: 8px 14px;
-  border-radius: 10px;
-  min-width: 60px;
+  color: #fff;
+  background: #E50914;
+  font-weight: 800;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 8px;
+  min-width: 52px;
   text-align: center;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
 }
 
-.review-content small {
-    color: #888;
-    font-size: 16px;
-    display: block;
-    margin-top: 0; 
-    text-align: right; 
-}
-
-.review-card p {
-    color: #e5e5e5;
-    line-height: 1;
-    font-size: 18px;
-    margin-top: -35px;
-    margin-bottom: 10px;
+.review-text-content {
+  color: #ddd;
+  line-height: 1.65;
+  font-size: 0.98rem;
+  margin: 0;
 }
 
 
