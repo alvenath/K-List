@@ -155,11 +155,18 @@
   border-radius: 50%;
   border: none;
   font-size: 1.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: #fff;
   cursor: pointer;
   backdrop-filter: blur(10px);
   transition: all 0.3s;
   z-index: 10;
+}
+
+.watchlist-btn-big.added {
+  font-size: 1.1rem;
 }
 
 .watchlist-btn-big:hover {

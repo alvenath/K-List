@@ -12,6 +12,9 @@
 
   const STATUS_CLASSES = ['status-watching', 'status-completed', 'status-planning', 'status-stalled', 'status-dropped'];
 
+  const CHECK_ICON_SM = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  const CHECK_ICON_XS = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
   // 1. Toast Notification Utility
   function showWatchlistToast(title, message, type = 'success') {
     let container = document.getElementById('klist-toast-container');
@@ -86,9 +89,9 @@
           const opt = STATUS_OPTIONS.find(o => o.key === st) || STATUS_OPTIONS[0];
           btn.classList.add('added', `status-${st}`);
           if (btn.classList.contains('btn-hero-watchlist')) {
-            btn.textContent = `✓ ${opt.label}`;
+            btn.innerHTML = `${CHECK_ICON_SM} <span>${opt.label}</span>`;
           } else {
-            btn.textContent = '✓';
+            btn.innerHTML = CHECK_ICON_SM;
           }
           btn.title = `${opt.label} (${opt.sub}) — Klik untuk ubah`;
         } else {
@@ -135,7 +138,7 @@
         <button type="button" class="klist-popover-option ${isActive ? 'active' : ''}" data-status-pick="${opt.key}">
           <span class="klist-status-dot ${opt.dot}"></span>
           <span>${opt.label}</span>
-          ${isActive ? '<span class="klist-popover-check">✓</span>' : ''}
+          ${isActive ? `<span class="klist-popover-check">${CHECK_ICON_XS}</span>` : ''}
         </button>
       `;
     }).join('');
