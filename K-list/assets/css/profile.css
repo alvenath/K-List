@@ -29,6 +29,12 @@
   z-index: 2;
 }
 
+.banner-buttons-group {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
 .btn-edit-banner {
   display: inline-flex;
   align-items: center;
@@ -85,6 +91,58 @@
   border-radius: 50%;
   border: 4px solid #141414;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8);
+}
+
+.btn-avatar-camera {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  background: #E50914;
+  color: #fff;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+  border: 2px solid #141414;
+  transition: transform 0.2s, background 0.2s;
+  z-index: 5;
+}
+
+.btn-avatar-camera:hover {
+  transform: scale(1.15);
+  background: #ff2b37;
+}
+
+.upload-action-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.btn-file-upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #252525;
+  color: #fff;
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  padding: 0.65rem 1.1rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-file-upload:hover {
+  background: #303030;
+  border-color: #E50914;
+  color: #E50914;
 }
 
 .avatar-badge {
@@ -877,3 +935,4 @@
     margin: 0 auto;
   }
 }
+

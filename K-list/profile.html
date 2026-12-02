@@ -61,12 +61,22 @@
   <section class="profile-banner-section" id="profile-banner">
     <div class="banner-overlay"></div>
     <div class="container banner-inner">
-      <button class="btn-edit-banner" id="btn-open-edit-profile" title="Ubah Profil">
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-        </svg>
-        <span>Edit Profil</span>
-      </button>
+      <div class="banner-buttons-group">
+        <label for="input-quick-banner" class="btn-edit-banner" style="cursor:pointer;" title="Unggah Banner Langsung">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Unggah Banner</span>
+        </label>
+        <input type="file" id="input-quick-banner" accept="image/*" style="display:none;" />
+
+        <button class="btn-edit-banner" id="btn-open-edit-profile" title="Ubah Profil">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+          </svg>
+          <span>Edit Profil</span>
+        </button>
+      </div>
     </div>
   </section>
 
@@ -75,6 +85,13 @@
     <div class="profile-header-card">
       <div class="profile-avatar-wrap">
         <img src="assets/img/Avatar.jpg" id="profile-avatar-img" alt="Avatar" />
+        <label for="input-quick-avatar" class="btn-avatar-camera" title="Ganti Foto Profil">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </label>
+        <input type="file" id="input-quick-avatar" accept="image/*" style="display:none;" />
         <span class="avatar-badge" id="profile-badge-pill">Enthusiast</span>
       </div>
 
@@ -298,7 +315,22 @@
 
         <!-- Avatar Selection -->
         <div class="form-group">
-          <label>Foto Profil (Pilih Preset atau URL Kustom)</label>
+          <label>Foto Profil</label>
+          <div class="upload-action-row">
+            <label for="input-file-avatar" class="btn-file-upload">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span>Unggah Foto Sendiri (Dari Laptop/HP)</span>
+            </label>
+            <input type="file" id="input-file-avatar" accept="image/*" style="display:none;" />
+            <div id="avatar-file-preview-wrap" style="display:none; align-items:center; gap: 0.6rem;">
+              <img id="avatar-file-preview" src="" style="width:36px; height:36px; border-radius:50%; object-fit:cover; border:2px solid #2ecc71;" />
+              <span style="font-size:0.8rem; color:#2ecc71; font-weight:600;">✓ Foto dipilih</span>
+            </div>
+          </div>
+
+          <div style="font-size: 0.8rem; color: #888; margin-top: 0.8rem; margin-bottom: 0.4rem;">Atau pilih dari preset aktor K-Drama:</div>
           <div class="avatar-preset-grid" id="avatar-presets">
             <img src="assets/img/Avatar.jpg" class="preset-avatar" data-url="assets/img/Avatar.jpg" alt="Default" />
             <img src="assets/img/actors/song-joong-ki.jpg" class="preset-avatar" data-url="assets/img/actors/song-joong-ki.jpg" alt="Song Joong-ki" />
@@ -308,12 +340,27 @@
             <img src="assets/img/actors/kim-ji-won.jpg" class="preset-avatar" data-url="assets/img/actors/kim-ji-won.jpg" alt="Kim Ji-won" />
             <img src="assets/img/actors/kim-soo-hyun.jpg" class="preset-avatar" data-url="assets/img/actors/kim-soo-hyun.jpg" alt="Kim Soo-hyun" />
           </div>
-          <input type="text" id="input-edit-avatar-url" class="modal-input" placeholder="Atau tempel URL gambar avatar kustom..." style="margin-top: 8px;" />
+          <input type="text" id="input-edit-avatar-url" class="modal-input" placeholder="Atau masukkan URL gambar online..." style="margin-top: 8px;" />
         </div>
 
         <!-- Banner Selection -->
         <div class="form-group">
-          <label>Banner Sampul (Pilih Preset atau URL Kustom)</label>
+          <label>Banner Sampul</label>
+          <div class="upload-action-row">
+            <label for="input-file-banner" class="btn-file-upload">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span>Unggah Banner Sendiri (Dari Laptop/HP)</span>
+            </label>
+            <input type="file" id="input-file-banner" accept="image/*" style="display:none;" />
+            <div id="banner-file-preview-wrap" style="display:none; align-items:center; gap: 0.6rem;">
+              <img id="banner-file-preview" src="" style="width:70px; height:32px; border-radius:6px; object-fit:cover; border:2px solid #2ecc71;" />
+              <span style="font-size:0.8rem; color:#2ecc71; font-weight:600;">✓ Banner dipilih</span>
+            </div>
+          </div>
+
+          <div style="font-size: 0.8rem; color: #888; margin-top: 0.8rem; margin-bottom: 0.4rem;">Atau pilih dari preset poster drama:</div>
           <div class="banner-preset-grid" id="banner-presets">
             <div class="preset-banner" data-url="assets/img/poster/Vincenzo.jpg" style="background-image: url('assets/img/poster/Vincenzo.jpg')">
               <span>Vincenzo</span>
@@ -331,7 +378,7 @@
               <span>Goblin</span>
             </div>
           </div>
-          <input type="text" id="input-edit-banner-url" class="modal-input" placeholder="Atau tempel URL gambar banner kustom..." style="margin-top: 8px;" />
+          <input type="text" id="input-edit-banner-url" class="modal-input" placeholder="Atau masukkan URL banner online..." style="margin-top: 8px;" />
         </div>
       </div>
 
@@ -382,3 +429,4 @@
   <script src="assets/js/profile.js"></script>
 </body>
 </html>
+

@@ -412,7 +412,47 @@ function setupTabs() {
   });
 }
 
-// 8. SETUP EDIT PROFILE MODAL
+// Helper: optimize and read file as lightweight Base64 Data URL
+function readFileAsOptimizedDataURL(file, maxWidth = 800, maxHeight = 800) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith('image/')) {
+      return reject(new Error('File yang dipilih harus berupa gambar (PNG/JPG/WEBP).'));
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+
+        if (width > maxWidth || height > maxHeight) {
+          if (width / height > maxWidth / maxHeight) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          } else {
+            width = Math.round((width * maxHeight) / height);
+            height = maxHeight;
+          }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+        resolve(dataUrl);
+      };
+      img.onerror = () => reject(new Error('Gagal memuat gambar'));
+      img.src = e.target.result;
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca file dari perangkat'));
+    reader.readAsDataURL(file);
+  });
+}
+
+// 8. SETUP EDIT PROFILE MODAL & FILE UPLOADS
 function setupModal() {
   const modal = document.getElementById('edit-profile-modal');
   const openBtn1 = document.getElementById('btn-open-edit-profile');
@@ -426,6 +466,17 @@ function setupModal() {
   const inputBadge = document.getElementById('input-edit-badge');
   const inputAvatarUrl = document.getElementById('input-edit-avatar-url');
   const inputBannerUrl = document.getElementById('input-edit-banner-url');
+
+  const inputFileAvatar = document.getElementById('input-file-avatar');
+  const avatarPreviewWrap = document.getElementById('avatar-file-preview-wrap');
+  const avatarFilePreview = document.getElementById('avatar-file-preview');
+
+  const inputFileBanner = document.getElementById('input-file-banner');
+  const bannerPreviewWrap = document.getElementById('banner-file-preview-wrap');
+  const bannerFilePreview = document.getElementById('banner-file-preview');
+
+  const inputQuickAvatar = document.getElementById('input-quick-avatar');
+  const inputQuickBanner = document.getElementById('input-quick-banner');
 
   const openModal = () => {
     const prof = profileData?.profile || {};
@@ -445,6 +496,9 @@ function setupModal() {
       b.classList.toggle('selected', b.dataset.url === prof.banner);
     });
 
+    if (avatarPreviewWrap) avatarPreviewWrap.style.display = 'none';
+    if (bannerPreviewWrap) bannerPreviewWrap.style.display = 'none';
+
     if (modal) modal.style.display = 'flex';
   };
 
@@ -457,12 +511,77 @@ function setupModal() {
   if (closeBtn) closeBtn.onclick = closeModal;
   if (cancelBtn) cancelBtn.onclick = closeModal;
 
+  // 1. File Upload Avatar inside modal
+  if (inputFileAvatar) {
+    inputFileAvatar.onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await readFileAsOptimizedDataURL(file, 400, 400);
+        if (inputAvatarUrl) inputAvatarUrl.value = dataUrl;
+        if (avatarFilePreview) avatarFilePreview.src = dataUrl;
+        if (avatarPreviewWrap) avatarPreviewWrap.style.display = 'flex';
+        document.querySelectorAll('.preset-avatar').forEach(i => i.classList.remove('selected'));
+      } catch (err) {
+        alert(err.message || 'Gagal memproses gambar avatar.');
+      }
+    };
+  }
+
+  // 2. File Upload Banner inside modal
+  if (inputFileBanner) {
+    inputFileBanner.onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await readFileAsOptimizedDataURL(file, 1200, 600);
+        if (inputBannerUrl) inputBannerUrl.value = dataUrl;
+        if (bannerFilePreview) bannerFilePreview.src = dataUrl;
+        if (bannerPreviewWrap) bannerPreviewWrap.style.display = 'flex';
+        document.querySelectorAll('.preset-banner').forEach(i => i.classList.remove('selected'));
+      } catch (err) {
+        alert(err.message || 'Gagal memproses banner.');
+      }
+    };
+  }
+
+  // 3. Quick Upload Avatar from Profile Header (1-click upload)
+  if (inputQuickAvatar) {
+    inputQuickAvatar.onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await readFileAsOptimizedDataURL(file, 400, 400);
+        await db.updateUserProfile(currentUser.id, { avatar: dataUrl });
+        await loadAllProfileData();
+      } catch (err) {
+        alert(err.message || 'Gagal mengubah avatar.');
+      }
+    };
+  }
+
+  // 4. Quick Upload Banner from Profile Header (1-click upload)
+  if (inputQuickBanner) {
+    inputQuickBanner.onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await readFileAsOptimizedDataURL(file, 1200, 600);
+        await db.updateUserProfile(currentUser.id, { banner: dataUrl });
+        await loadAllProfileData();
+      } catch (err) {
+        alert(err.message || 'Gagal mengubah banner.');
+      }
+    };
+  }
+
   // Preset avatar click
   document.querySelectorAll('.preset-avatar').forEach(img => {
     img.onclick = () => {
       document.querySelectorAll('.preset-avatar').forEach(i => i.classList.remove('selected'));
       img.classList.add('selected');
       if (inputAvatarUrl) inputAvatarUrl.value = img.dataset.url;
+      if (avatarPreviewWrap) avatarPreviewWrap.style.display = 'none';
     };
   });
 
@@ -472,6 +591,7 @@ function setupModal() {
       document.querySelectorAll('.preset-banner').forEach(i => i.classList.remove('selected'));
       b.classList.add('selected');
       if (inputBannerUrl) inputBannerUrl.value = b.dataset.url;
+      if (bannerPreviewWrap) bannerPreviewWrap.style.display = 'none';
     };
   });
 
@@ -504,3 +624,4 @@ function setupModal() {
 }
 
 document.addEventListener('DOMContentLoaded', initProfilePage);
+

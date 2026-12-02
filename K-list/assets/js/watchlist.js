@@ -1,81 +1,310 @@
-async function initWatchlistButtons() {
-  const buttons = document.querySelectorAll('[data-drama-id]');
-  if (buttons.length === 0) return;
+// K-List Universal Watchlist Handler
+// Allows adding/updating status (Watching, Watched/Completed, Want to Watch, Stalled, Dropped) anywhere!
 
-  const { data: { user } } = await supabase.auth.getUser();
-  
-  const updateAllButtons = async () => {
+(function () {
+  const STATUS_OPTIONS = [
+    { key: 'watching', label: 'Watching', sub: 'Sedang Ditonton', dot: 'dot-watching' },
+    { key: 'completed', label: 'Watched', sub: 'Selesai Ditonton', dot: 'dot-completed' },
+    { key: 'planning', label: 'Want to Watch', sub: 'Ingin Ditonton', dot: 'dot-planning' },
+    { key: 'stalled', label: 'Stalled', sub: 'Ditunda', dot: 'dot-stalled' },
+    { key: 'dropped', label: 'Dropped', sub: 'Didrop', dot: 'dot-dropped' }
+  ];
+
+  const STATUS_CLASSES = ['status-watching', 'status-completed', 'status-planning', 'status-stalled', 'status-dropped'];
+
+  // 1. Toast Notification Utility
+  function showWatchlistToast(title, message, type = 'success') {
+    let container = document.getElementById('klist-toast-container');
+    if (!container) {
+      container = document.createElement('div');
+      container.id = 'klist-toast-container';
+      container.className = 'klist-toast-container';
+      document.body.appendChild(container);
+    }
+
+    const toast = document.createElement('div');
+    toast.className = `klist-toast toast-${type}`;
+    toast.innerHTML = `
+      <div class="klist-toast-content">
+        <div class="klist-toast-title">${title}</div>
+        <div class="klist-toast-msg">${message}</div>
+      </div>
+      <a href="watchlist.html" class="klist-toast-link">Buka Watchlist →</a>
+    `;
+
+    container.appendChild(toast);
+
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(15px)';
+      setTimeout(() => toast.remove(), 350);
+    }, 3200);
+  }
+
+  // 2. Close active popover
+  function closeStatusPopover() {
+    const existing = document.getElementById('klist-status-popover');
+    if (existing) existing.remove();
+  }
+
+  // 3. Update all buttons matching drama IDs on the page
+  async function updateAllButtonsState() {
+    const user = (typeof db !== 'undefined' && db.getUser) ? db.getUser() : null;
+    const allBtns = document.querySelectorAll('button[data-drama-id]');
+    if (allBtns.length === 0) return;
+
     if (!user) {
-      buttons.forEach(btn => {
-        btn.innerHTML = '+';
-        btn.classList.remove('added');
+      allBtns.forEach(btn => {
+        if (btn.classList.contains('no-auto-state')) return;
+        btn.classList.remove('added', ...STATUS_CLASSES);
+        if (btn.classList.contains('btn-hero-watchlist')) {
+          btn.textContent = '+ Tambah ke Watchlist';
+        } else {
+          btn.textContent = '+';
+        }
         btn.title = 'Login untuk menambahkan ke Watchlist';
       });
       return;
     }
 
-    const { data: watchlistItems } = await supabase
-      .from('watchlist')
-      .select('drama_id')
-      .eq('user_id', user.id);
+    try {
+      const items = await db.getWatchlist(user.id);
+      const itemMap = new Map();
+      (items || []).forEach(w => {
+        itemMap.set(parseInt(w.drama_id, 10), w);
+      });
 
-    const watchedDramaIds = new Set(watchlistItems?.map(item => item.drama_id) || []);
+      allBtns.forEach(btn => {
+        if (btn.classList.contains('no-auto-state')) return;
+        const id = parseInt(btn.dataset.dramaId, 10);
+        const item = itemMap.get(id);
 
-    buttons.forEach(btn => {
-      const dramaId = btn.dataset.dramaId;
-      const isAdded = watchedDramaIds.has(Number(dramaId));
+        btn.classList.remove('added', ...STATUS_CLASSES);
 
-      if (isAdded) {
-        btn.innerHTML = '✓';
-        btn.classList.add('added');
-        btn.title = 'Hapus dari Watchlist';
-      } else {
-        btn.innerHTML = '+';
-        btn.classList.remove('added');
-        btn.title = 'Tambah ke Watchlist';
-      }
+        if (item) {
+          const st = (item.status || 'watching').toLowerCase();
+          const opt = STATUS_OPTIONS.find(o => o.key === st) || STATUS_OPTIONS[0];
+          btn.classList.add('added', `status-${st}`);
+          if (btn.classList.contains('btn-hero-watchlist')) {
+            btn.textContent = `✓ ${opt.label}`;
+          } else {
+            btn.textContent = '✓';
+          }
+          btn.title = `${opt.label} (${opt.sub}) — Klik untuk ubah`;
+        } else {
+          if (btn.classList.contains('btn-hero-watchlist')) {
+            btn.textContent = '+ Tambah ke Watchlist';
+          } else {
+            btn.textContent = '+';
+          }
+          btn.title = 'Tambah ke Watchlist';
+        }
+      });
+    } catch (e) {
+      console.error('Failed to sync watchlist buttons:', e);
+    }
+  }
+
+  // 4. Open Quick Status Popover anchored to clicked button
+  async function openStatusPopover(btn, dramaId, user) {
+    // Toggle off if clicking the same button while popover is open
+    const existing = document.getElementById('klist-status-popover');
+    if (existing && existing.dataset.anchorDramaId === String(dramaId) && existing._anchorBtn === btn) {
+      closeStatusPopover();
+      return;
+    }
+    closeStatusPopover();
+
+    const allDramas = window.KLIST_DATA?.dramas || [];
+    const drama = allDramas.find(d => d.id === dramaId) || {};
+    const dramaTitle = drama.title || `Drama #${dramaId}`;
+
+    const currentItem = await db.getWatchlistItem(dramaId, user.id);
+    const currentStatus = currentItem ? (currentItem.status || 'watching').toLowerCase() : null;
+    const currentScore = currentItem ? parseInt(currentItem.score || 0, 10) : 0;
+
+    const popover = document.createElement('div');
+    popover.id = 'klist-status-popover';
+    popover.className = 'klist-status-popover';
+    popover.dataset.anchorDramaId = String(dramaId);
+    popover._anchorBtn = btn;
+
+    const optionsHtml = STATUS_OPTIONS.map(opt => {
+      const isActive = currentStatus === opt.key;
+      return `
+        <button type="button" class="klist-popover-option ${isActive ? 'active' : ''}" data-status-pick="${opt.key}">
+          <span class="klist-status-dot ${opt.dot}"></span>
+          <span>${opt.label}</span>
+          ${isActive ? '<span class="klist-popover-check">✓</span>' : ''}
+        </button>
+      `;
+    }).join('');
+
+    const scoreOptionsHtml = [0, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(s => {
+      const label = s === 0 ? '− Nilai −' : `★ ${s}`;
+      return `<option value="${s}" ${currentScore === s ? 'selected' : ''}>${label}</option>`;
+    }).join('');
+
+    popover.innerHTML = `
+      <div class="klist-popover-header">
+        <div class="klist-popover-title" title="${dramaTitle}">${dramaTitle}</div>
+        <div class="klist-popover-subtitle">${currentItem ? 'Ubah status tontonan' : 'Pilih status untuk menambahkan'}</div>
+      </div>
+      <div class="klist-popover-list">
+        ${optionsHtml}
+      </div>
+      <div class="klist-popover-divider"></div>
+      <div class="klist-popover-score">
+        <label>Skor Pribadi</label>
+        <select id="klist-popover-score-select">
+          ${scoreOptionsHtml}
+        </select>
+      </div>
+      ${currentItem ? `<button type="button" class="klist-popover-remove" id="klist-popover-remove">Hapus dari Watchlist</button>` : ''}
+    `;
+
+    document.body.appendChild(popover);
+
+    // Position popover near button while keeping within viewport
+    const rect = btn.getBoundingClientRect();
+    const popRect = popover.getBoundingClientRect();
+    const pad = 10;
+
+    let top = rect.bottom + 8;
+    if (top + popRect.height > window.innerHeight - pad) {
+      top = Math.max(pad, rect.top - popRect.height - 8);
+    }
+
+    let left = rect.right - popRect.width;
+    if (left < pad) left = rect.left;
+    if (left + popRect.width > window.innerWidth - pad) {
+      left = window.innerWidth - popRect.width - pad;
+    }
+
+    popover.style.top = `${top}px`;
+    popover.style.left = `${left}px`;
+
+    // Prevent clicks inside popover from closing immediately or bubbling to card
+    popover.addEventListener('click', (ev) => ev.stopPropagation());
+
+    // Status option click
+    popover.querySelectorAll('[data-status-pick]').forEach(optBtn => {
+      optBtn.onclick = async () => {
+        const pickedStatus = optBtn.dataset.statusPick;
+        const scoreSel = document.getElementById('klist-popover-score-select');
+        const pickedScore = scoreSel ? parseInt(scoreSel.value, 10) : currentScore;
+        const totalEps = currentItem?.total_episodes || 16;
+        let progress = currentItem?.progress || 0;
+        if (pickedStatus === 'completed' && progress === 0) {
+          progress = totalEps;
+        }
+
+        await db.setWatchlistStatus({
+          dramaId,
+          userId: user.id,
+          status: pickedStatus,
+          score: pickedScore,
+          progress,
+          total_episodes: totalEps
+        });
+
+        const optInfo = STATUS_OPTIONS.find(o => o.key === pickedStatus);
+        closeStatusPopover();
+        await updateAllButtonsState();
+        showWatchlistToast(`✓ ${optInfo?.label || pickedStatus}`, `"${dramaTitle}" disimpan ke status ${optInfo?.label || pickedStatus}.`, 'success');
+      };
     });
-  };
 
-  // Klik tombol
-  buttons.forEach(btn => {
-    btn.onclick = async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
+    // Score dropdown change
+    const scoreSel = document.getElementById('klist-popover-score-select');
+    if (scoreSel) {
+      scoreSel.onchange = async () => {
+        const pickedScore = parseInt(scoreSel.value, 10);
+        const statusToSave = currentStatus || 'watching';
+        const totalEps = currentItem?.total_episodes || 16;
+        let progress = currentItem?.progress || 0;
+        if (statusToSave === 'completed' && progress === 0) progress = totalEps;
 
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        alert('Login dulu ya!');
-        location.href = 'login.html';
-        return;
-      }
+        await db.setWatchlistStatus({
+          dramaId,
+          userId: user.id,
+          status: statusToSave,
+          score: pickedScore,
+          progress,
+          total_episodes: totalEps
+        });
 
-      const dramaId = btn.dataset.dramaId;
-      const isAdded = btn.classList.contains('added');
+        await updateAllButtonsState();
+        showWatchlistToast('★ Skor Disimpan', `"${dramaTitle}" diberi skor ${pickedScore}/10.`, 'success');
+      };
+    }
 
-      if (isAdded) {
-        await supabase
-          .from('watchlist')
-          .delete()
-          .eq('user_id', user.id)
-          .eq('drama_id', dramaId);
-      } else {
-        await supabase
-          .from('watchlist')
-          .insert({ user_id: user.id, drama_id: dramaId });
-      }
+    // Remove button click
+    const removeBtn = document.getElementById('klist-popover-remove');
+    if (removeBtn) {
+      removeBtn.onclick = async () => {
+        await db.removeFromWatchlist(dramaId, user.id);
+        closeStatusPopover();
+        await updateAllButtonsState();
+        showWatchlistToast('Dihapus dari Watchlist', `"${dramaTitle}" telah dihapus dari daftarmu.`, 'removed');
+      };
+    }
+  }
 
-      updateAllButtons();
-    };
+  // 5. Global Event Delegation: Click on any button[data-drama-id]
+  document.addEventListener('click', async (e) => {
+    const insidePopover = e.target.closest('#klist-status-popover');
+    if (insidePopover) return;
+
+    const btn = e.target.closest('button[data-drama-id]');
+    if (!btn || btn.classList.contains('no-auto-click')) {
+      closeStatusPopover();
+      return;
+    }
+
+    // Do not interfere if user is clicking on remove-btn in watchlist.html
+    if (btn.classList.contains('remove-btn') && location.pathname.includes('watchlist.html')) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    const user = (typeof db !== 'undefined' && db.getUser) ? db.getUser() : null;
+    if (!user) {
+      showWatchlistToast('Perlu Login', 'Silakan login terlebih dahulu untuk menyimpan watchlist kamu!', 'removed');
+      setTimeout(() => {
+        if (confirm('Kamu belum login. Mau login sekarang untuk menyimpan daftar tontonan?')) {
+          location.href = 'login.html';
+        }
+      }, 400);
+      return;
+    }
+
+    const dramaId = parseInt(btn.dataset.dramaId, 10);
+    if (!dramaId) return;
+
+    await openStatusPopover(btn, dramaId, user);
   });
 
-  updateAllButtons();
-}
+  // Close popover on scroll or Escape key
+  window.addEventListener('scroll', closeStatusPopover, { passive: true });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeStatusPopover();
+  });
 
-// Jalankan saat load & saat auth berubah
-document.addEventListener('DOMContentLoaded', initWatchlistButtons);
-supabase.auth.onAuthStateChange((event, session) => {
-  if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') {
-    setTimeout(initWatchlistButtons, 300);
+  // 6. Lifecycle Listeners
+  window.initWatchlistButtons = updateAllButtonsState;
+  window.showWatchlistToast = showWatchlistToast;
+
+  document.addEventListener('DOMContentLoaded', updateAllButtonsState);
+
+  if (typeof supabase !== 'undefined' && supabase.auth) {
+    supabase.auth.onAuthStateChange(() => {
+      setTimeout(updateAllButtonsState, 200);
+    });
   }
-});
+
+  window.addEventListener('pageshow', updateAllButtonsState);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') updateAllButtonsState();
+  });
+})();

@@ -60,12 +60,13 @@ function renderResults(dramas) {
     if (!resultsGrid) return;
     
     resultsGrid.innerHTML = dramas.map(drama => `
-        <div class="drama-card" onclick="location.href='drama-detail.html?id=${drama.id}'">
+        <div class="drama-card" onclick="location.href='drama-detail.html?id=${drama.id}'" style="position:relative; cursor:pointer;">
             <img 
                 src="${drama.poster_url || 'https://via.placeholder.com/300x450/111/fff?text=No+Poster'}" 
                 alt="${drama.title}"
                 onerror="this.onerror=null;this.src='https://via.placeholder.com/300x450/111/fff?text=No+Poster';"
             >
+            <button class="watchlist-add" data-drama-id="${drama.id}" title="Tambah ke Watchlist">+</button>
             <div class="drama-info">
                 <h3>${drama.title}</h3>
                 <p class="drama-year">(${drama.year || '?'})</p>
@@ -74,4 +75,8 @@ function renderResults(dramas) {
             </div>
         </div>
     `).join('');
+
+    if (typeof initWatchlistButtons === 'function') {
+        initWatchlistButtons();
+    }
 }

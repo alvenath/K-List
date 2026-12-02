@@ -585,3 +585,276 @@ body.loading .nav-links a.active::after {
   color: #777;
   font-size: 0.9rem;
 }
+
+/* Universal Watchlist Floating Toast Notification */
+.klist-toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 99999;
+  pointer-events: none;
+}
+
+.klist-toast {
+  pointer-events: auto;
+  background: #181818;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 4px solid #E50914;
+  border-radius: 12px;
+  padding: 0.9rem 1.3rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 280px;
+  max-width: 420px;
+  font-size: 0.9rem;
+  animation: toastSlideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.klist-toast.toast-success {
+  border-left-color: #2ecc71;
+}
+
+.klist-toast.toast-removed {
+  border-left-color: #e74c3c;
+}
+
+.klist-toast-content {
+  flex: 1;
+}
+
+.klist-toast-title {
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 2px;
+  font-size: 0.92rem;
+}
+
+.klist-toast-msg {
+  color: #bbb;
+  font-size: 0.82rem;
+}
+
+.klist-toast-link {
+  color: #E50914;
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.klist-toast-link:hover {
+  text-decoration: underline;
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Status-colored Add to Watchlist buttons */
+.watchlist-add.added.status-watching,
+.watchlist-btn-big.added.status-watching,
+.btn-hero-watchlist.added.status-watching {
+  background: #2ecc71 !important;
+  border-color: #2ecc71 !important;
+  color: #fff !important;
+}
+
+.watchlist-add.added.status-completed,
+.watchlist-btn-big.added.status-completed,
+.btn-hero-watchlist.added.status-completed {
+  background: #3498db !important;
+  border-color: #3498db !important;
+  color: #fff !important;
+}
+
+.watchlist-add.added.status-planning,
+.watchlist-btn-big.added.status-planning,
+.btn-hero-watchlist.added.status-planning {
+  background: #9b59b6 !important;
+  border-color: #9b59b6 !important;
+  color: #fff !important;
+}
+
+.watchlist-add.added.status-stalled,
+.watchlist-btn-big.added.status-stalled,
+.btn-hero-watchlist.added.status-stalled {
+  background: #e67e22 !important;
+  border-color: #e67e22 !important;
+  color: #fff !important;
+}
+
+.watchlist-add.added.status-dropped,
+.watchlist-btn-big.added.status-dropped,
+.btn-hero-watchlist.added.status-dropped {
+  background: #e74c3c !important;
+  border-color: #e74c3c !important;
+  color: #fff !important;
+}
+
+/* Universal Quick Watchlist Status Popover */
+.klist-status-popover {
+  position: fixed;
+  z-index: 99998;
+  width: 235px;
+  background: #141414;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.85);
+  padding: 0.65rem;
+  animation: popoverFadeIn 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: blur(12px);
+}
+
+@keyframes popoverFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.klist-popover-header {
+  padding: 0.35rem 0.5rem 0.55rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 0.45rem;
+}
+
+.klist-popover-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.klist-popover-subtitle {
+  font-size: 0.72rem;
+  color: #888;
+  margin-top: 2px;
+}
+
+.klist-popover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.klist-popover-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: #ddd;
+  padding: 0.5rem 0.6rem;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s, color 0.15s;
+}
+
+.klist-popover-option:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.klist-popover-option.active {
+  background: rgba(229, 9, 20, 0.16);
+  color: #fff;
+  font-weight: 700;
+}
+
+.klist-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-watching { background: #2ecc71; }
+.dot-completed { background: #3498db; }
+.dot-planning { background: #9b59b6; }
+.dot-stalled { background: #e67e22; }
+.dot-dropped { background: #e74c3c; }
+
+.klist-popover-check {
+  margin-left: auto;
+  color: #2ecc71;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.klist-popover-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  margin: 0.45rem 0;
+}
+
+.klist-popover-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.3rem 0.5rem;
+  gap: 0.5rem;
+}
+
+.klist-popover-score label {
+  font-size: 0.78rem;
+  color: #aaa;
+}
+
+.klist-popover-score select {
+  background: #222;
+  color: #f1c40f;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  padding: 0.25rem 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+}
+
+.klist-popover-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  background: rgba(231, 76, 60, 0.12);
+  border: 1px solid rgba(231, 76, 60, 0.25);
+  color: #ff6b6b;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 0.35rem;
+  transition: background 0.15s, color 0.15s;
+}
+
+.klist-popover-remove:hover {
+  background: #e74c3c;
+  color: #fff;
+}

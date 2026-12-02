@@ -96,41 +96,101 @@ const isHomePage = document.body.classList.contains('page-transition') &&
 // ==================== HERO SLIDES (Hanya di homepage) ====================
 if (isHomePage) {
   const heroSlides = [
-    { title: "Bon Appétit, Your Majesty", genres: ["Romance", "Comedy", "Historical"], desc: "Lita, a cheerful modern woman, suddenly finds herself in a royal palace and becomes the personal chef for Emperor Raynard.", bg: "assets/img/poster/bon appetit.jpg" },
-    { title: "Vincenzo", genres: ["Action", "Crime", "Comedy"], desc: "An Italian-Korean lawyer working for the mafia returns to Seoul to seek revenge, but his mission becomes even more dangerous when he gets entangled with a corrupt law firm.", bg: "assets/img/poster/Vincenzo.jpg" },
-    { title: "Crash Landing on You", genres: ["Romance", "Drama"], desc: "A wealthy chaebol heiress accidentally crash-lands in North Korea and unexpectedly falls in love with an army captain who risks everything to protect her.", bg: "assets/img/poster/cloy.jpg" }
+    { id: 1, title: "Bon Appétit, Your Majesty", genres: ["Romance", "Comedy", "Historical"], desc: "Lita, a cheerful modern woman, suddenly finds herself in a royal palace and becomes the personal chef for Emperor Raynard.", bg: "assets/img/poster/bon appetit.jpg" },
+    { id: 2, title: "Vincenzo", genres: ["Action", "Crime", "Comedy"], desc: "An Italian-Korean lawyer working for the mafia returns to Seoul to seek revenge, but his mission becomes even more dangerous when he gets entangled with a corrupt law firm.", bg: "assets/img/poster/Vincenzo.jpg" },
+    { id: 3, title: "Crash Landing on You", genres: ["Romance", "Drama"], desc: "A wealthy chaebol heiress accidentally crash-lands in North Korea and unexpectedly falls in love with an army captain who risks everything to protect her.", bg: "assets/img/poster/cloy.jpg" }
   ];
 
   let currentSlide = 0;
+  let isTransitioning = false;
+  let heroInterval = null;
 
-  function renderHero() {
-    const slide = heroSlides[currentSlide];
+  async function updateHeroButtons(dramaId) {
+    const detailLink = document.getElementById('hero-detail-link');
+    const wlBtn = document.getElementById('hero-watchlist-btn');
+    if (detailLink) detailLink.href = `drama-detail.html?id=${dramaId}`;
+    if (wlBtn) {
+      wlBtn.dataset.dramaId = dramaId;
+      if (typeof window.initWatchlistButtons === 'function') {
+        await window.initWatchlistButtons();
+      }
+    }
+  }
+
+  function changeSlide(targetIndex, instant = false) {
+    const slide = heroSlides[targetIndex];
+    if (!slide) return;
+
     const titleEl = document.getElementById('hero-title');
     const genresEl = document.getElementById('hero-genres');
     const descEl = document.getElementById('hero-desc');
     const heroImg = document.getElementById('hero-bg-img');
+    const heroInfo = document.querySelector('.hero-info');
 
     if (!titleEl || !genresEl || !descEl || !heroImg) return;
 
-    titleEl.textContent = slide.title;
-    genresEl.innerHTML = slide.genres.map(g => `<span>${g}</span>`).join('');
-    descEl.textContent = slide.desc;
-
-    heroImg.style.opacity = 0;
-    heroImg.src = encodeURI(slide.bg);
-    heroImg.onload = () => {
+    if (instant) {
+      currentSlide = targetIndex;
+      titleEl.textContent = slide.title;
+      genresEl.innerHTML = slide.genres.map(g => `<span>${g}</span>`).join('');
+      descEl.textContent = slide.desc;
+      updateHeroButtons(slide.id);
+      heroImg.src = encodeURI(slide.bg);
       heroImg.classList.add('loaded');
-      heroImg.style.opacity = 1;
-    };
-    heroImg.onerror = () => {
-      heroImg.src = "https://via.placeholder.com/1920x1080/333/fff?text=GAMBAR+HILANG";
-      heroImg.classList.add('loaded');
-      heroImg.style.opacity = 1;
-    };
+      heroImg.classList.remove('fading');
+      if (heroInfo) heroInfo.classList.remove('fading');
+      document.querySelectorAll('.dot').forEach((dot, i) => {
+        dot.classList.toggle('active', i === currentSlide);
+      });
+      return;
+    }
 
-    document.querySelectorAll('.dot').forEach((dot, i) => {
-      dot.classList.toggle('active', i === currentSlide);
-    });
+    if (isTransitioning) return;
+    isTransitioning = true;
+
+    // 1. FADE OUT
+    if (heroInfo) heroInfo.classList.add('fading');
+    if (heroImg) heroImg.classList.add('fading');
+
+    setTimeout(() => {
+      currentSlide = targetIndex;
+      titleEl.textContent = slide.title;
+      genresEl.innerHTML = slide.genres.map(g => `<span>${g}</span>`).join('');
+      descEl.textContent = slide.desc;
+      updateHeroButtons(slide.id);
+
+      document.querySelectorAll('.dot').forEach((dot, i) => {
+        dot.classList.toggle('active', i === currentSlide);
+      });
+
+      // Preload next image to avoid flicker
+      const imgLoader = new Image();
+      imgLoader.src = encodeURI(slide.bg);
+
+      const finishFadeIn = () => {
+        heroImg.src = imgLoader.src;
+        // 2. FADE IN
+        setTimeout(() => {
+          if (heroInfo) heroInfo.classList.remove('fading');
+          if (heroImg) heroImg.classList.remove('fading');
+          isTransitioning = false;
+        }, 50);
+      };
+
+      imgLoader.onload = finishFadeIn;
+      imgLoader.onerror = () => {
+        heroImg.src = "https://via.placeholder.com/1920x1080/333/fff?text=GAMBAR+HILANG";
+        finishFadeIn();
+      };
+    }, 450); // Match CSS transition duration
+  }
+
+  function startAutoSlide() {
+    if (heroInterval) clearInterval(heroInterval);
+    heroInterval = setInterval(() => {
+      const nextIndex = (currentSlide + 1) % heroSlides.length;
+      changeSlide(nextIndex);
+    }, 6000);
   }
 
   function renderDots() {
@@ -142,19 +202,18 @@ if (isHomePage) {
 
     container.querySelectorAll('.dot').forEach(dot => {
       dot.addEventListener('click', () => {
-        currentSlide = parseInt(dot.dataset.slide);
-        renderHero();
+        const nextSlide = parseInt(dot.dataset.slide, 10);
+        if (nextSlide !== currentSlide) {
+          changeSlide(nextSlide);
+          startAutoSlide(); // Reset timer when user manually changes slide
+        }
       });
     });
   }
 
-  setInterval(() => {
-    currentSlide = (currentSlide + 1) % heroSlides.length;
-    renderHero();
-  }, 6000);
-
   renderDots();
-  renderHero();
+  changeSlide(0, true);
+  startAutoSlide();
 }
 
 // ==================== CARD CREATOR (Hanya dipakai di homepage) ====================
