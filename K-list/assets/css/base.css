@@ -732,13 +732,15 @@ body.loading .nav-links a.active::after {
 /* Universal Quick Watchlist Status Popover */
 .klist-status-popover {
   position: fixed;
-  z-index: 99998;
-  width: 235px;
+  z-index: 99999;
+  width: 240px;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
   background: #141414;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 14px;
   box-shadow: 0 18px 45px rgba(0, 0, 0, 0.85);
-  padding: 0.65rem;
+  padding: 0.55rem;
   animation: popoverFadeIn 0.18s cubic-bezier(0.4, 0, 0.2, 1);
   backdrop-filter: blur(12px);
 }
@@ -789,9 +791,9 @@ body.loading .nav-links a.active::after {
   background: transparent;
   border: none;
   color: #ddd;
-  padding: 0.5rem 0.6rem;
+  padding: 0.4rem 0.55rem;
   border-radius: 8px;
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   font-weight: 500;
   cursor: pointer;
   text-align: left;

@@ -216,10 +216,10 @@
       if (status && status !== 'all') list = list.filter(w => (w.status || 'watching').toLowerCase() === status.toLowerCase());
 
       return list.map(item => {
-        const drama = (KLIST.dramas || []).find(d => d.id === item.drama_id) || {};
+        const drama = (KLIST.dramas || []).find(d => Number(d.id) === Number(item.drama_id)) || {};
         return {
           id: item.id,
-          drama_id: item.drama_id,
+          drama_id: Number(item.drama_id),
           user_id: item.user_id,
           status: item.status || 'watching',
           score: item.score || 0,
@@ -245,7 +245,7 @@
       dramaId = parseInt(dramaId, 10);
       if (!userId) return null;
       const list = await this.getWatchlist(userId);
-      return list.find(w => w.drama_id === dramaId) || null;
+      return list.find(w => Number(w.drama_id) === dramaId) || null;
     },
 
     async setWatchlistStatus({ dramaId, userId, status = 'watching', score = 0, progress = 0, total_episodes = 16, notes = '' }) {
@@ -273,7 +273,7 @@
       }
 
       let list = getLocal(STORAGE_KEYS.WATCHLIST, []);
-      const idx = list.findIndex(w => w.drama_id === dramaId && String(w.user_id) === String(userId));
+      const idx = list.findIndex(w => Number(w.drama_id) === dramaId && String(w.user_id) === String(userId));
       let item;
 
       if (idx !== -1) {
@@ -326,7 +326,7 @@
       }
 
       let list = getLocal(STORAGE_KEYS.WATCHLIST, []);
-      const item = list.find(w => w.drama_id === dramaId && String(w.user_id) === String(userId));
+      const item = list.find(w => Number(w.drama_id) === dramaId && String(w.user_id) === String(userId));
       if (!item) return null;
 
       const total = item.total_episodes || 16;
@@ -356,7 +356,7 @@
       }
 
       let list = getLocal(STORAGE_KEYS.WATCHLIST, []);
-      list = list.filter(w => !(w.drama_id === dramaId && String(w.user_id) === String(userId)));
+      list = list.filter(w => !(Number(w.drama_id) === dramaId && String(w.user_id) === String(userId)));
       setLocal(STORAGE_KEYS.WATCHLIST, list);
       return true;
     },

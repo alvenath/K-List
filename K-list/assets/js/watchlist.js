@@ -178,15 +178,22 @@
 
     document.body.appendChild(popover);
 
-    // Position popover near button while keeping within viewport
+    // Position popover near button while keeping clear of navbar (80px top) and viewport
     const rect = btn.getBoundingClientRect();
     const popRect = popover.getBoundingClientRect();
-    const pad = 10;
+    const pad = 12;
+    const minTop = 78;
 
-    let top = rect.bottom + 8;
-    if (top + popRect.height > window.innerHeight - pad) {
-      top = Math.max(pad, rect.top - popRect.height - 8);
+    const spaceBelow = window.innerHeight - rect.bottom - pad;
+    const spaceAbove = rect.top - minTop;
+
+    let top;
+    if (spaceBelow >= popRect.height || spaceBelow >= spaceAbove) {
+      top = Math.min(rect.bottom + 8, window.innerHeight - popRect.height - pad);
+    } else {
+      top = rect.top - popRect.height - 8;
     }
+    top = Math.max(minTop, top);
 
     let left = rect.right - popRect.width;
     if (left < pad) left = rect.left;

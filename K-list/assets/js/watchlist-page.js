@@ -160,7 +160,7 @@ function renderFilteredList() {
     return `
       <div class="watchlist-card" data-drama-id="${item.drama_id}">
         <div class="card-poster-wrap" onclick="location.href='drama-detail.html?id=${item.drama_id}'">
-          <img src="${drama.poster_url || 'assets/img/no-poster.jpg'}" alt="${drama.title || 'Drama'}" loading="lazy">
+          <img src="${encodeURI(drama.poster_url || 'assets/img/no-poster.jpg')}" alt="${drama.title || 'Drama'}" loading="lazy" onerror="this.onerror=null;this.src='assets/img/no-poster.jpg'">
           <span class="card-status-badge status-${status}">${statusLabels[status] || status}</span>
           <button class="remove-btn" title="Hapus dari Watchlist" data-remove-id="${item.drama_id}">✕</button>
         </div>
