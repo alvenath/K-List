@@ -178,20 +178,16 @@
 
     document.body.appendChild(popover);
 
-    // Position popover near button while keeping clear of navbar (80px top) and viewport
+    // Position popover near button: stay anchored near the clicked card without jumping far above
     const rect = btn.getBoundingClientRect();
     const popRect = popover.getBoundingClientRect();
     const pad = 12;
     const minTop = 78;
 
-    const spaceBelow = window.innerHeight - rect.bottom - pad;
-    const spaceAbove = rect.top - minTop;
-
-    let top;
-    if (spaceBelow >= popRect.height || spaceBelow >= spaceAbove) {
-      top = Math.min(rect.bottom + 8, window.innerHeight - popRect.height - pad);
-    } else {
-      top = rect.top - popRect.height - 8;
+    const maxTop = Math.max(minTop, window.innerHeight - popRect.height - pad);
+    let top = rect.bottom + 8;
+    if (top > maxTop) {
+      top = maxTop;
     }
     top = Math.max(minTop, top);
 
