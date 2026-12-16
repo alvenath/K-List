@@ -35,6 +35,32 @@
     } catch (e) {}
   }
 
+  function dedupeWatchlist(list) {
+    const map = new Map();
+    let changed = false;
+    (list || []).forEach(item => {
+      if (!item || !item.drama_id) return;
+      const did = Number(item.drama_id);
+      const uid = String(item.user_id || 'anonymous');
+      const key = `${uid}::${did}`;
+      const normalized = { ...item, drama_id: did };
+      if (!map.has(key)) {
+        map.set(key, normalized);
+      } else {
+        changed = true;
+        const prev = map.get(key);
+        const prevScore = (prev.progress || 0) + (prev.score || 0);
+        const curScore = (normalized.progress || 0) + (normalized.score || 0);
+        const prevTime = new Date(prev.updated_at || prev.added_at || 0).getTime();
+        const curTime = new Date(normalized.updated_at || normalized.added_at || 0).getTime();
+        if (curTime > prevTime || (curTime === prevTime && curScore > prevScore)) {
+          map.set(key, normalized);
+        }
+      }
+    });
+    return { list: Array.from(map.values()), changed };
+  }
+
   // Initialize browser store with dataset reviews if empty
   if (!localStorage.getItem(STORAGE_KEYS.REVIEWS)) {
     setLocal(STORAGE_KEYS.REVIEWS, KLIST.reviews || []);
@@ -211,7 +237,12 @@
         } catch (e) {}
       }
 
-      let list = getLocal(STORAGE_KEYS.WATCHLIST, []);
+      const raw = getLocal(STORAGE_KEYS.WATCHLIST, []);
+      const deduped = dedupeWatchlist(raw);
+      if (deduped.changed) {
+        setLocal(STORAGE_KEYS.WATCHLIST, deduped.list);
+      }
+      let list = deduped.list;
       if (userId) list = list.filter(w => String(w.user_id) === String(userId));
       if (status && status !== 'all') list = list.filter(w => (w.status || 'watching').toLowerCase() === status.toLowerCase());
 
@@ -272,7 +303,7 @@
         } catch (e) {}
       }
 
-      let list = getLocal(STORAGE_KEYS.WATCHLIST, []);
+      let list = dedupeWatchlist(getLocal(STORAGE_KEYS.WATCHLIST, [])).list;
       const idx = list.findIndex(w => Number(w.drama_id) === dramaId && String(w.user_id) === String(userId));
       let item;
 
@@ -778,11 +809,24 @@
         if (this.pendingInsert) {
           const inserted = [];
           for (const item of this.pendingInsert) {
+            if (this.tableName === 'watchlist' && item.drama_id !== undefined) {
+              const did = Number(item.drama_id);
+              const uid = String(item.user_id || '');
+              const existingIdx = rows.findIndex(r => Number(r.drama_id) === did && String(r.user_id) === uid);
+              if (existingIdx !== -1) {
+                rows[existingIdx] = { ...rows[existingIdx], ...item, drama_id: did, updated_at: new Date().toISOString() };
+                inserted.push(rows[existingIdx]);
+                continue;
+              }
+            }
             const newItem = {
               id: item.id || Date.now() + Math.floor(Math.random() * 1000),
               created_at: new Date().toISOString(),
               ...item
             };
+            if (this.tableName === 'watchlist' && newItem.drama_id !== undefined) {
+              newItem.drama_id = Number(newItem.drama_id);
+            }
             rows.push(newItem);
             inserted.push(newItem);
           }

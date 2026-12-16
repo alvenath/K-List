@@ -414,7 +414,7 @@ const server = http.createServer(async (req, res) => {
       const notes = body.notes || '';
 
       db.watchlist = db.watchlist || [];
-      const idx = db.watchlist.findIndex(w => w.drama_id === dramaId && String(w.user_id) === String(userId));
+      const idx = db.watchlist.findIndex(w => Number(w.drama_id) === dramaId && String(w.user_id) === String(userId));
       let savedItem;
 
       if (idx !== -1) {
