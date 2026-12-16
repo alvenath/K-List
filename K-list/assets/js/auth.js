@@ -41,9 +41,10 @@ async function updateUI(user) {
     }
 
     const userBtn = document.getElementById("user-btn");
-    if (userBtn && user.avatar) {
+    if (userBtn) {
+      const avatarSrc = user.avatar || "assets/img/Avatar.jpg";
       userBtn.classList.add("has-avatar");
-      userBtn.innerHTML = `<img src="${user.avatar}" alt="Avatar" />`;
+      userBtn.innerHTML = `<img src="${avatarSrc}" alt="Avatar" onerror="this.onerror=null;this.src='assets/img/Avatar.jpg';" />`;
     }
 
   // JIKA USER LOGOUT / BELUM LOGIN

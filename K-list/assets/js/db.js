@@ -587,8 +587,20 @@
     },
 
     // ----------------- AUTHENTICATION -----------------
+    _mergeProfileIntoUser(user) {
+      if (!user) return null;
+      const profiles = getLocal(STORAGE_KEYS.PROFILES, {});
+      const prof = profiles[user.id];
+      return {
+        ...user,
+        username: prof?.username || user.username,
+        avatar: prof?.avatar || user.avatar || 'assets/img/Avatar.jpg'
+      };
+    },
+
     getUser() {
-      return getLocal(STORAGE_KEYS.USER, null);
+      const u = getLocal(STORAGE_KEYS.USER, null);
+      return this._mergeProfileIntoUser(u);
     },
 
     async login(email, password) {
@@ -601,20 +613,22 @@
           });
           if (res.ok) {
             const json = await res.json();
-            setLocal(STORAGE_KEYS.USER, json.user);
-            notifyAuth('SIGNED_IN', { user: json.user });
-            return { user: json.user, error: null };
+            const merged = this._mergeProfileIntoUser(json.user);
+            setLocal(STORAGE_KEYS.USER, merged);
+            notifyAuth('SIGNED_IN', { user: merged });
+            return { user: merged, error: null };
           }
         } catch (e) {}
       }
 
-      const user = {
+      const rawUser = {
         id: 'user-' + btoa(email || 'demo').substring(0, 10),
         email: email || 'demo@klist.com',
         username: email ? email.split('@')[0] : 'DemoUser',
         role: email === 'admin@klist.com' ? 'admin' : 'user',
         created_at: new Date().toISOString()
       };
+      const user = this._mergeProfileIntoUser(rawUser);
       setLocal(STORAGE_KEYS.USER, user);
       notifyAuth('SIGNED_IN', { user });
       return { user, error: null };

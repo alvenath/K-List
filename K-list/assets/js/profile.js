@@ -29,6 +29,9 @@ async function loadAllProfileData() {
   watchlistItems = wl;
 
   renderProfileHeader();
+  if (typeof updateUI === 'function' && typeof db !== 'undefined') {
+    updateUI(db.getUser());
+  }
   renderAnimePlanetStats();
   renderFavoritesTab();
   renderDramalistTab();
