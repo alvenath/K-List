@@ -222,12 +222,12 @@ function createCard(d) {
   const ratingText = d.rating && d.rating !== '0.0' ? d.rating : 'N/A';
 
   return `
-   <div class="drama-card" onclick="location.href='drama-detail.html?id=${d.id}'" style="cursor:pointer;">
+   <div class="drama-card" onclick="if(!event.target.closest('button[data-drama-id], .klist-status-popover')) location.href='drama-detail.html?id=${d.id}'" style="cursor:pointer;">
       <img src="${d.img || 'assets/img/no-poster.jpg'}" 
            alt="${d.title}"
            onerror="this.onerror=null;this.src='assets/img/no-poster.jpg'">
       
-      <button class="watchlist-add home-watchlist-btn" data-drama-id="${d.id}">
+      <button type="button" class="watchlist-add home-watchlist-btn" data-drama-id="${d.id}" aria-label="Tambah ke Watchlist">
         +
       </button>
 

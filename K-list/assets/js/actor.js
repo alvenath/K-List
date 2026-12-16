@@ -1,6 +1,23 @@
 let allActors = [];
+let favActorIds = new Set();
+
+async function loadFavoriteActors() {
+  const user = (typeof db !== 'undefined' && db.getUser) ? db.getUser() : null;
+  if (!user) {
+    favActorIds = new Set();
+    return;
+  }
+  try {
+    const profRes = await db.getUserProfile(user.id);
+    const list = profRes?.profile?.favorites?.actors || [];
+    favActorIds = new Set(list.map(id => parseInt(id, 10)));
+  } catch (e) {
+    favActorIds = new Set();
+  }
+}
 
 async function fetchActors() {
+  await loadFavoriteActors();
   const { data, error } = await supabase
     .from('actors')
     .select('id, name, birth_year, gender, photo_url, bio')
@@ -37,6 +54,8 @@ function renderActors(actors) {
       else if (birthYear >= 2000) yearRange = '2000s';
     }
 
+    const isFav = favActorIds.has(parseInt(actor.id, 10));
+
     return `
       <div class="actor-card"
            data-birth-range="${yearRange}"
@@ -48,10 +67,48 @@ function renderActors(actors) {
           <h3>${actor.name}</h3>
           <div class="actor-birth">${yearDisplay}</div>
           <p class="description">${actor.bio || 'Belum ada bio.'}</p>
+          <button type="button" class="btn-actor-fav ${isFav ? 'favorited' : ''}" data-fav-actor-id="${actor.id}" data-actor-name="${actor.name}">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
+            <span>${isFav ? 'Aktor Favorit' : 'Tambah ke Favorit'}</span>
+          </button>
         </div>
       </div>
     `;
   }).join('');
+
+  grid.querySelectorAll('[data-fav-actor-id]').forEach(btn => {
+    btn.onclick = async () => {
+      const user = (typeof db !== 'undefined' && db.getUser) ? db.getUser() : null;
+      if (!user) {
+        if (confirm('Login terlebih dahulu untuk menambahkan aktor favorit?')) {
+          location.href = 'login.html';
+        }
+        return;
+      }
+
+      const actorId = parseInt(btn.dataset.favActorId, 10);
+      const actorName = btn.dataset.actorName || 'Aktor';
+      const res = await db.toggleFavorite(user.id, 'actor', actorId);
+      const nowFav = !!res?.isFavorited;
+
+      if (nowFav) favActorIds.add(actorId);
+      else favActorIds.delete(actorId);
+
+      btn.classList.toggle('favorited', nowFav);
+      const span = btn.querySelector('span');
+      if (span) span.textContent = nowFav ? 'Aktor Favorit' : 'Tambah ke Favorit';
+
+      if (typeof window.showWatchlistToast === 'function') {
+        window.showWatchlistToast(
+          nowFav ? '♥ Ditambahkan ke Favorit' : 'Dihapus dari Favorit',
+          nowFav ? `${actorName} ditambahkan ke daftar aktor favoritmu.` : `${actorName} dihapus dari aktor favorit.`,
+          nowFav ? 'success' : 'removed'
+        );
+      }
+    };
+  });
 }
 
 // Filter hanya jalan saat klik "Terapkan"

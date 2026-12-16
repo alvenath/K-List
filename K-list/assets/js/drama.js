@@ -46,11 +46,11 @@ function renderCard(d) {
   const genreTags = dramaGenres.map(g => `<span class="genre-tag">${g}</span>`).join('');
 
   return `
-    <div class="drama-card-big" onclick="location.href='drama-detail.html?id=${d.id}'" style="cursor: pointer;">
+    <div class="drama-card-big" onclick="if(!event.target.closest('button[data-drama-id], .klist-status-popover')) location.href='drama-detail.html?id=${d.id}'" style="cursor: pointer;">
       <img src="${d.img || 'https://via.placeholder.com/280x340/222/fff?text=No+Poster'}" 
            alt="${d.title}" 
            onerror="this.src='https://via.placeholder.com/280x340/222/fff?text=${encodeURIComponent(d.title)}'">
-      <button class="watchlist-btn-big" data-drama-id="${d.id}" title="Add to Watchlist">+</button>
+      <button type="button" class="watchlist-btn-big" data-drama-id="${d.id}" title="Add to Watchlist">+</button>
 
       <div class="card-content">
         <h3>${d.title}</h3>

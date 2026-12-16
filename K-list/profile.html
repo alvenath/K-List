@@ -92,12 +92,12 @@
           </svg>
         </label>
         <input type="file" id="input-quick-avatar" accept="image/*" style="display:none;" />
-        <span class="avatar-badge" id="profile-badge-pill">Enthusiast</span>
       </div>
 
       <div class="profile-identity">
         <div class="identity-top">
           <h1 id="profile-username">Memuat Pengguna...</h1>
+          <span class="avatar-badge" id="profile-badge-pill">Enthusiast</span>
           <span class="member-since" id="profile-joined">Bergabung 2025</span>
         </div>
         <p class="profile-bio" id="profile-bio">K-Drama enthusiast exploring the best stories.</p>
@@ -217,7 +217,10 @@
           <div class="fav-section">
             <div class="fav-section-header">
               <h3>Aktor & Aktris Favorit</h3>
-              <a href="actor.html" class="link-add">+ Eksplor Aktor</a>
+              <div style="display:flex; align-items:center; gap: 1rem; flex-wrap: wrap;">
+                <button type="button" class="btn-add-fav-actor" id="btn-open-actor-picker">+ Tambah Aktor Favorit</button>
+                <a href="actor.html" class="link-add">Eksplor Aktor →</a>
+              </div>
             </div>
             <div class="fav-grid" id="fav-actors-grid">
               <!-- Populated via JS -->
@@ -385,6 +388,25 @@
       <div class="modal-footer">
         <button class="btn-cancel" id="btn-cancel-edit">Batal</button>
         <button class="btn-save" id="btn-save-profile">Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAVORITE ACTOR PICKER MODAL -->
+  <div class="modal-backdrop" id="actor-picker-modal" style="display:none;">
+    <div class="modal-dialog" style="max-width: 720px;">
+      <div class="modal-header">
+        <h3>Pilih Aktor & Aktris Favorit</h3>
+        <button class="modal-close-btn" id="actor-picker-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="actor-picker-search" class="modal-input" placeholder="Cari nama aktor atau aktris..." />
+        <div class="actor-picker-grid" id="actor-picker-grid">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-save" id="btn-actor-picker-done">Selesai</button>
       </div>
     </div>
   </div>

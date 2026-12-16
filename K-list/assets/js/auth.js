@@ -42,11 +42,17 @@ async function updateUI(user) {
 
     const userBtn = document.getElementById("user-btn");
     if (userBtn && user.avatar) {
-      userBtn.innerHTML = `<img src="${user.avatar}" alt="Avatar" style="width: 26px; height: 26px; border-radius: 50%; object-fit: cover; border: 1px solid #E50914;" />`;
+      userBtn.classList.add("has-avatar");
+      userBtn.innerHTML = `<img src="${user.avatar}" alt="Avatar" />`;
     }
 
   // JIKA USER LOGOUT / BELUM LOGIN
   } else {
+    const userBtn = document.getElementById("user-btn");
+    if (userBtn) {
+      userBtn.classList.remove("has-avatar");
+      userBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="20" height="20"><path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>`;
+    }
     document.querySelectorAll('a[href*="login.html"], a[href*="register.html"]')
       .forEach(el => el.style.display = "block");
 

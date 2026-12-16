@@ -16,6 +16,7 @@ async function initProfilePage() {
   await loadAllProfileData();
   setupTabs();
   setupModal();
+  setupActorPickerModal();
 }
 
 async function loadAllProfileData() {
@@ -620,6 +621,68 @@ function setupModal() {
       closeModal();
       await loadAllProfileData();
     };
+  }
+}
+
+// 9. FAVORITE ACTOR PICKER MODAL
+function setupActorPickerModal() {
+  const modal = document.getElementById('actor-picker-modal');
+  const openBtn = document.getElementById('btn-open-actor-picker');
+  const closeBtn = document.getElementById('actor-picker-close-btn');
+  const doneBtn = document.getElementById('btn-actor-picker-done');
+  const searchInput = document.getElementById('actor-picker-search');
+  const grid = document.getElementById('actor-picker-grid');
+
+  if (!modal || !grid) return;
+
+  const renderActorPickerGrid = (query = '') => {
+    const allActors = window.KLIST_DATA?.actors || [];
+    const favIds = new Set((profileData?.profile?.favorites?.actors || []).map(id => parseInt(id, 10)));
+    const q = query.toLowerCase().trim();
+    const list = q ? allActors.filter(a => a.name.toLowerCase().includes(q)) : allActors;
+
+    if (list.length === 0) {
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#888;padding:2rem;">Aktor tidak ditemukan.</div>';
+      return;
+    }
+
+    grid.innerHTML = list.map(a => {
+      const isFav = favIds.has(parseInt(a.id, 10));
+      return `
+        <div class="actor-picker-card ${isFav ? 'selected' : ''}" data-pick-actor-id="${a.id}">
+          <span class="actor-picker-badge">${isFav ? '♥' : '+'}</span>
+          <img src="${a.photo_url || 'assets/img/no-photo.jpg'}" alt="${a.name}" loading="lazy">
+          <div class="actor-picker-name" title="${a.name}">${a.name}</div>
+        </div>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('[data-pick-actor-id]').forEach(card => {
+      card.onclick = async () => {
+        const actorId = parseInt(card.dataset.pickActorId, 10);
+        await db.toggleFavorite(currentUser.id, 'actor', actorId);
+        await loadAllProfileData();
+        renderActorPickerGrid(searchInput ? searchInput.value : '');
+      };
+    });
+  };
+
+  if (openBtn) {
+    openBtn.onclick = () => {
+      if (searchInput) searchInput.value = '';
+      renderActorPickerGrid('');
+      modal.style.display = 'flex';
+    };
+  }
+
+  const closeModal = () => {
+    modal.style.display = 'none';
+  };
+
+  if (closeBtn) closeBtn.onclick = closeModal;
+  if (doneBtn) doneBtn.onclick = closeModal;
+  if (searchInput) {
+    searchInput.oninput = (e) => renderActorPickerGrid(e.target.value);
   }
 }
 

@@ -125,6 +125,8 @@
     const currentItem = await db.getWatchlistItem(dramaId, user.id);
     const currentStatus = currentItem ? (currentItem.status || 'watching').toLowerCase() : null;
     const currentScore = currentItem ? parseInt(currentItem.score || 0, 10) : 0;
+    let currentEp = currentItem ? parseInt(currentItem.progress || 0, 10) : 0;
+    const totalEps = currentItem ? parseInt(currentItem.total_episodes || 16, 10) : 16;
 
     const popover = document.createElement('div');
     popover.id = 'klist-status-popover';
@@ -151,12 +153,20 @@
     popover.innerHTML = `
       <div class="klist-popover-header">
         <div class="klist-popover-title" title="${dramaTitle}">${dramaTitle}</div>
-        <div class="klist-popover-subtitle">${currentItem ? 'Ubah status tontonan' : 'Pilih status untuk menambahkan'}</div>
+        <div class="klist-popover-subtitle">${currentItem ? 'Ubah status, episode, atau skor' : 'Pilih status untuk menambahkan'}</div>
       </div>
       <div class="klist-popover-list">
         ${optionsHtml}
       </div>
       <div class="klist-popover-divider"></div>
+      <div class="klist-popover-ep">
+        <label>Episode</label>
+        <div class="klist-popover-ep-ctrl">
+          <button type="button" class="klist-ep-btn" id="klist-popover-ep-dec">−</button>
+          <span class="klist-ep-val"><strong id="klist-popover-ep-num">${currentEp}</strong>/${totalEps}</span>
+          <button type="button" class="klist-ep-btn" id="klist-popover-ep-inc">+</button>
+        </div>
+      </div>
       <div class="klist-popover-score">
         <label>Skor Pribadi</label>
         <select id="klist-popover-score-select">
@@ -189,6 +199,7 @@
 
     // Prevent clicks inside popover from closing immediately or bubbling to card
     popover.addEventListener('click', (ev) => ev.stopPropagation());
+    popover.addEventListener('mousedown', (ev) => ev.stopPropagation());
 
     // Status option click
     popover.querySelectorAll('[data-status-pick]').forEach(optBtn => {
@@ -196,8 +207,7 @@
         const pickedStatus = optBtn.dataset.statusPick;
         const scoreSel = document.getElementById('klist-popover-score-select');
         const pickedScore = scoreSel ? parseInt(scoreSel.value, 10) : currentScore;
-        const totalEps = currentItem?.total_episodes || 16;
-        let progress = currentItem?.progress || 0;
+        let progress = currentEp;
         if (pickedStatus === 'completed' && progress === 0) {
           progress = totalEps;
         }
@@ -217,6 +227,30 @@
         showWatchlistToast(`✓ ${optInfo?.label || pickedStatus}`, `"${dramaTitle}" disimpan ke status ${optInfo?.label || pickedStatus}.`, 'success');
       };
     });
+
+    // Episode +/- buttons inside popover
+    const handleEpDelta = async (delta) => {
+      if (!currentItem) {
+        currentEp = Math.max(0, Math.min(currentEp + delta, totalEps));
+        await db.setWatchlistStatus({
+          dramaId,
+          userId: user.id,
+          status: currentEp === totalEps ? 'completed' : 'watching',
+          score: parseInt(document.getElementById('klist-popover-score-select')?.value || '0', 10),
+          progress: currentEp,
+          total_episodes: totalEps
+        });
+      } else {
+        const updated = await db.updateWatchlistProgress(dramaId, user.id, delta);
+        if (updated) currentEp = updated.progress;
+      }
+      const epNumEl = document.getElementById('klist-popover-ep-num');
+      if (epNumEl) epNumEl.textContent = currentEp;
+      await updateAllButtonsState();
+    };
+
+    document.getElementById('klist-popover-ep-dec')?.addEventListener('click', () => handleEpDelta(-1));
+    document.getElementById('klist-popover-ep-inc')?.addEventListener('click', () => handleEpDelta(1));
 
     // Score dropdown change
     const scoreSel = document.getElementById('klist-popover-score-select');

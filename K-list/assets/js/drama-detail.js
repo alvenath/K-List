@@ -28,6 +28,7 @@ async function fetchDramaData() {
     .order('is_lead', { ascending: false });
 
   const cast = castData ? castData.map(c => ({
+    actor_id: c.actor_id,
     name: c.actors.name,
     role: c.character_name,
     photo: c.actors.photo_url,
@@ -67,15 +68,50 @@ function renderDramaDetail(d) {
 
   const castGrid = document.getElementById('cast-grid');
   if (castGrid) {
-castGrid.innerHTML = d.cast.slice(0, 10).map(actor => `
-  <div class="cast-card">
-    <img src="${actor.photo || 'https://via.placeholder.com/160x200/222/666?text=No+Photo'}" alt="${actor.name}">
-    <div class="cast-info">
-        <h4>${actor.name}</h4>
-        <p class="role">${actor.role}</p>
-    </div>
-  </div>
-`).join('');
+    const curUser = (typeof db !== 'undefined' && db.getUser) ? db.getUser() : null;
+    castGrid.innerHTML = d.cast.slice(0, 10).map(actor => {
+      const isActorFav = curUser && actor.actor_id ? db.isFavorite(curUser.id, 'actor', actor.actor_id) : false;
+      return `
+        <div class="cast-card" style="position:relative;">
+          ${actor.actor_id ? `
+            <button type="button" class="btn-cast-fav ${isActorFav ? 'favorited' : ''}" data-cast-actor-id="${actor.actor_id}" data-actor-name="${actor.name}" title="${isActorFav ? 'Hapus dari Aktor Favorit' : 'Tambah ke Aktor Favorit'}">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+              </svg>
+            </button>
+          ` : ''}
+          <img src="${actor.photo || 'https://via.placeholder.com/160x200/222/666?text=No+Photo'}" alt="${actor.name}">
+          <div class="cast-info">
+              <h4>${actor.name}</h4>
+              <p class="role">${actor.role}</p>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    castGrid.querySelectorAll('[data-cast-actor-id]').forEach(btn => {
+      btn.onclick = async (e) => {
+        e.stopPropagation();
+        const user = (typeof db !== 'undefined' && db.getUser) ? db.getUser() : null;
+        if (!user) {
+          if (confirm('Login terlebih dahulu untuk menambahkan aktor favorit?')) location.href = 'login.html';
+          return;
+        }
+        const actorId = parseInt(btn.dataset.castActorId, 10);
+        const actorName = btn.dataset.actorName || 'Aktor';
+        const res = await db.toggleFavorite(user.id, 'actor', actorId);
+        const nowFav = !!res?.isFavorited;
+        btn.classList.toggle('favorited', nowFav);
+        btn.title = nowFav ? 'Hapus dari Aktor Favorit' : 'Tambah ke Aktor Favorit';
+        if (typeof window.showWatchlistToast === 'function') {
+          window.showWatchlistToast(
+            nowFav ? '♥ Aktor Favorit' : 'Dihapus dari Favorit',
+            nowFav ? `${actorName} ditambahkan ke aktor favoritmu.` : `${actorName} dihapus dari aktor favorit.`,
+            nowFav ? 'success' : 'removed'
+          );
+        }
+      };
+    });
   }
 }
 

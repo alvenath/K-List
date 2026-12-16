@@ -183,18 +183,56 @@
 
 /* ACTOR CARD – FOTO KOTAK + TANPA GENRE TAG     */
 .actor-card {
+  position: relative;
   display: grid;
   grid-template-columns: 280px 1fr;
   gap: 2rem;
   background: #1a1a1a;
+  border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 16px;
   overflow: hidden;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
 }
 
 .actor-card:hover {
-  transform: translateY(-10px);
-  box-shadow: 0 20px 40px rgba(229, 9, 20, 0.25);
+  transform: translateY(-6px);
+  border-color: rgba(229, 9, 20, 0.4);
+  box-shadow: 0 20px 40px rgba(229, 9, 20, 0.22);
+}
+
+.btn-actor-fav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  align-self: flex-start;
+  margin-top: 1.2rem;
+  background: rgba(255, 255, 255, 0.06);
+  color: #ddd;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 0.55rem 1.1rem;
+  border-radius: 50px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-actor-fav:hover {
+  background: rgba(229, 9, 20, 0.18);
+  border-color: #E50914;
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+.btn-actor-fav.favorited {
+  background: #E50914;
+  border-color: #E50914;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(229, 9, 20, 0.4);
+}
+
+.btn-actor-fav.favorited svg {
+  fill: #fff;
 }
 
 /* Foto aktor */
