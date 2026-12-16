@@ -176,7 +176,7 @@
       ${currentItem ? `<button type="button" class="klist-popover-remove" id="klist-popover-remove">Hapus dari Watchlist</button>` : ''}
     `;
 
-    document.body.appendChild(popover);
+    document.documentElement.appendChild(popover);
 
     // Position popover near button: stay anchored near the clicked card without jumping far above
     const rect = btn.getBoundingClientRect();
@@ -199,6 +199,7 @@
 
     popover.style.top = `${top}px`;
     popover.style.left = `${left}px`;
+    popover._openScrollY = window.scrollY;
 
     // Prevent clicks inside popover from closing immediately or bubbling to card
     popover.addEventListener('click', (ev) => ev.stopPropagation());
@@ -325,8 +326,13 @@
     await openStatusPopover(btn, dramaId, user);
   });
 
-  // Close popover on scroll or Escape key
-  window.addEventListener('scroll', closeStatusPopover, { passive: true });
+  // Close popover only on significant scroll (> 50px) or Escape key
+  window.addEventListener('scroll', () => {
+    const pop = document.getElementById('klist-status-popover');
+    if (pop && Math.abs(window.scrollY - (pop._openScrollY || 0)) > 50) {
+      closeStatusPopover();
+    }
+  }, { passive: true });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeStatusPopover();
   });
