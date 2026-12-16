@@ -1035,6 +1035,83 @@
     }
   };
 
+  // Custom Dark K-List Dialogs (replaces native browser confirm & alert)
+  function showKlistDialog({
+    title = 'Konfirmasi',
+    message = '',
+    confirmText = 'Ya, Lanjutkan',
+    cancelText = 'Batal',
+    variant = 'danger',
+    isAlert = false
+  }) {
+    return new Promise((resolve) => {
+      const existing = document.getElementById('klist-dialog-backdrop');
+      if (existing) existing.remove();
+
+      const icons = {
+        danger: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>`,
+        info: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`,
+        success: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>`
+      };
+
+      const backdrop = document.createElement('div');
+      backdrop.id = 'klist-dialog-backdrop';
+      backdrop.className = 'klist-dialog-backdrop';
+      backdrop.innerHTML = `
+        <div class="klist-dialog" role="dialog" aria-modal="true">
+          <div class="klist-dialog-icon icon-${variant}">
+            ${icons[variant] || icons.info}
+          </div>
+          <div class="klist-dialog-title">${title}</div>
+          <div class="klist-dialog-message">${message}</div>
+          <div class="klist-dialog-actions">
+            ${isAlert ? '' : `<button type="button" class="klist-dialog-btn btn-cancel" id="klist-dialog-cancel">${cancelText}</button>`}
+            <button type="button" class="klist-dialog-btn btn-confirm ${variant === 'success' ? 'variant-success' : ''}" id="klist-dialog-ok">${confirmText}</button>
+          </div>
+        </div>
+      `;
+
+      const cleanup = (result) => {
+        document.removeEventListener('keydown', onKey);
+        backdrop.remove();
+        resolve(result);
+      };
+
+      const onKey = (e) => {
+        if (e.key === 'Escape') cleanup(false);
+        if (e.key === 'Enter') cleanup(true);
+      };
+
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) cleanup(isAlert ? true : false);
+      });
+
+      document.addEventListener('keydown', onKey);
+      document.documentElement.appendChild(backdrop);
+
+      document.getElementById('klist-dialog-ok')?.addEventListener('click', () => cleanup(true));
+      document.getElementById('klist-dialog-cancel')?.addEventListener('click', () => cleanup(false));
+      document.getElementById('klist-dialog-ok')?.focus();
+    });
+  }
+
+  window.klistConfirm = (message, options = {}) => showKlistDialog({
+    title: options.title || 'Konfirmasi',
+    message,
+    confirmText: options.confirmText || 'Ya, Lanjutkan',
+    cancelText: options.cancelText || 'Batal',
+    variant: options.variant || 'danger',
+    isAlert: false
+  });
+
+  window.klistAlert = (message, options = {}) => showKlistDialog({
+    title: options.title || 'Informasi',
+    message,
+    confirmText: options.confirmText || 'Mengerti',
+    variant: options.variant || 'info',
+    isAlert: true
+  });
+
   // Expose global database services
   window.db = db;
   window.supabase = db.compat;

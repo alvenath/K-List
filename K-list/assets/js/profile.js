@@ -316,7 +316,7 @@ function attachTableEvents() {
   document.querySelectorAll('.btn-table-remove').forEach(btn => {
     btn.onclick = async () => {
       const dramaId = parseInt(btn.dataset.id, 10);
-      if (!confirm('Hapus drama ini dari watchlist?')) return;
+      if (!(await klistConfirm('Hapus drama ini dari watchlist?', { title: 'Hapus dari Watchlist', confirmText: 'Hapus' }))) return;
       await db.removeFromWatchlist(dramaId, currentUser.id);
       await loadAllProfileData();
     };
@@ -524,7 +524,7 @@ function setupModal() {
         if (avatarPreviewWrap) avatarPreviewWrap.style.display = 'flex';
         document.querySelectorAll('.preset-avatar').forEach(i => i.classList.remove('selected'));
       } catch (err) {
-        alert(err.message || 'Gagal memproses gambar avatar.');
+        await klistAlert(err.message || 'Gagal memproses gambar avatar.', { title: 'Gagal Unggah', variant: 'danger' });
       }
     };
   }
@@ -541,7 +541,7 @@ function setupModal() {
         if (bannerPreviewWrap) bannerPreviewWrap.style.display = 'flex';
         document.querySelectorAll('.preset-banner').forEach(i => i.classList.remove('selected'));
       } catch (err) {
-        alert(err.message || 'Gagal memproses banner.');
+        await klistAlert(err.message || 'Gagal memproses banner.', { title: 'Gagal Unggah', variant: 'danger' });
       }
     };
   }
@@ -556,7 +556,7 @@ function setupModal() {
         await db.updateUserProfile(currentUser.id, { avatar: dataUrl });
         await loadAllProfileData();
       } catch (err) {
-        alert(err.message || 'Gagal mengubah avatar.');
+        await klistAlert(err.message || 'Gagal mengubah avatar.', { title: 'Gagal', variant: 'danger' });
       }
     };
   }
@@ -571,7 +571,7 @@ function setupModal() {
         await db.updateUserProfile(currentUser.id, { banner: dataUrl });
         await loadAllProfileData();
       } catch (err) {
-        alert(err.message || 'Gagal mengubah banner.');
+        await klistAlert(err.message || 'Gagal mengubah banner.', { title: 'Gagal', variant: 'danger' });
       }
     };
   }

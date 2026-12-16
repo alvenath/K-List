@@ -930,3 +930,137 @@ body.loading .nav-links a.active::after {
   background: #e74c3c;
   color: #fff;
 }
+
+/* Custom K-List Confirmation & Alert Modal */
+.klist-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(8px);
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  animation: klistBackdropIn 0.2s ease;
+}
+
+@keyframes klistBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.klist-dialog {
+  width: 100%;
+  max-width: 400px;
+  background: #141418;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  padding: 1.6rem 1.7rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+  text-align: center;
+  animation: klistDialogIn 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes klistDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.klist-dialog-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  margin: 0 auto 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.klist-dialog-icon.icon-danger {
+  background: rgba(229, 9, 20, 0.14);
+  color: #E50914;
+  border: 1px solid rgba(229, 9, 20, 0.35);
+}
+
+.klist-dialog-icon.icon-info {
+  background: rgba(52, 152, 219, 0.15);
+  color: #3498db;
+  border: 1px solid rgba(52, 152, 219, 0.35);
+}
+
+.klist-dialog-icon.icon-success {
+  background: rgba(46, 204, 113, 0.15);
+  color: #2ecc71;
+  border: 1px solid rgba(46, 204, 113, 0.35);
+}
+
+.klist-dialog-title {
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 0.45rem;
+}
+
+.klist-dialog-message {
+  font-size: 0.94rem;
+  color: #b5b5be;
+  line-height: 1.5;
+  margin-bottom: 1.5rem;
+}
+
+.klist-dialog-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
+.klist-dialog-btn {
+  flex: 1;
+  padding: 0.72rem 1.2rem;
+  border-radius: 50px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s ease;
+}
+
+.klist-dialog-btn.btn-cancel {
+  background: #232329;
+  color: #ccc;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.klist-dialog-btn.btn-cancel:hover {
+  background: #2e2e36;
+  color: #fff;
+}
+
+.klist-dialog-btn.btn-confirm {
+  background: #E50914;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(229, 9, 20, 0.35);
+}
+
+.klist-dialog-btn.btn-confirm:hover {
+  background: #ff1e2b;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(229, 9, 20, 0.5);
+}
+
+.klist-dialog-btn.btn-confirm.variant-success {
+  background: #2ecc71;
+  box-shadow: 0 4px 14px rgba(46, 204, 113, 0.35);
+}
+
+.klist-dialog-btn.btn-confirm.variant-success:hover {
+  background: #27ae60;
+  box-shadow: 0 6px 18px rgba(46, 204, 113, 0.45);
+}

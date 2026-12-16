@@ -82,7 +82,7 @@ function renderActors(actors) {
     btn.onclick = async () => {
       const user = (typeof db !== 'undefined' && db.getUser) ? db.getUser() : null;
       if (!user) {
-        if (confirm('Login terlebih dahulu untuk menambahkan aktor favorit?')) {
+        if (await klistConfirm('Login terlebih dahulu untuk menambahkan aktor favorit?', { title: 'Perlu Login', confirmText: 'Login Sekarang', variant: 'info' })) {
           location.href = 'login.html';
         }
         return;

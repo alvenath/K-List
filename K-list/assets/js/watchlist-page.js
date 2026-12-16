@@ -299,7 +299,7 @@ function attachCardEvents() {
       const item = currentWatchlist.find(w => w.drama_id === dramaId);
       const title = item?.drama?.title || 'drama ini';
 
-      if (!confirm(`Hapus "${title}" dari daftar tontonanmu?`)) return;
+      if (!(await klistConfirm(`Hapus "${title}" dari daftar tontonanmu?`, { title: 'Hapus dari Watchlist', confirmText: 'Hapus' }))) return;
 
       await db.removeFromWatchlist(dramaId, activeUser.id);
       await fetchWatchlistData();

@@ -94,7 +94,7 @@ function renderDramaDetail(d) {
         e.stopPropagation();
         const user = (typeof db !== 'undefined' && db.getUser) ? db.getUser() : null;
         if (!user) {
-          if (confirm('Login terlebih dahulu untuk menambahkan aktor favorit?')) location.href = 'login.html';
+          if (await klistConfirm('Login terlebih dahulu untuk menambahkan aktor favorit?', { title: 'Perlu Login', confirmText: 'Login Sekarang', variant: 'info' })) location.href = 'login.html';
           return;
         }
         const actorId = parseInt(btn.dataset.castActorId, 10);
@@ -214,15 +214,19 @@ async function initDramaTracker(id) {
 
   if (!user) {
     if (statusSel) {
-      statusSel.onchange = () => {
-        alert('Silakan login terlebih dahulu untuk menambah ke watchlist!');
-        location.href = 'login.html';
+      statusSel.onchange = async () => {
+        if (await klistConfirm('Silakan login terlebih dahulu untuk menambahkan ke watchlist!', { title: 'Perlu Login', confirmText: 'Login Sekarang', variant: 'info' })) {
+          location.href = 'login.html';
+        } else {
+          statusSel.value = 'none';
+        }
       };
     }
     if (favBtn) {
-      favBtn.onclick = () => {
-        alert('Silakan login terlebih dahulu!');
-        location.href = 'login.html';
+      favBtn.onclick = async () => {
+        if (await klistConfirm('Silakan login terlebih dahulu untuk menambahkan ke favorit!', { title: 'Perlu Login', confirmText: 'Login Sekarang', variant: 'info' })) {
+          location.href = 'login.html';
+        }
       };
     }
     return;
@@ -295,7 +299,7 @@ async function initDramaTracker(id) {
     statusSel.onchange = async () => {
       const newStatus = statusSel.value;
       if (newStatus === 'none') {
-        if (confirm('Hapus drama ini dari daftar tontonan?')) {
+        if (await klistConfirm('Hapus drama ini dari daftar tontonan?', { title: 'Hapus dari Watchlist', confirmText: 'Hapus' })) {
           await db.removeFromWatchlist(id, user.id);
           currentTrackerItem = null;
           updateUI();
@@ -355,7 +359,7 @@ async function initDramaTracker(id) {
   // Remove
   if (removeBtn) {
     removeBtn.onclick = async () => {
-      if (!confirm('Hapus drama ini dari daftar tontonanmu?')) return;
+      if (!(await klistConfirm('Hapus drama ini dari daftar tontonanmu?', { title: 'Hapus dari Watchlist', confirmText: 'Hapus' }))) return;
       await db.removeFromWatchlist(id, user.id);
       currentTrackerItem = null;
       updateUI();
@@ -387,10 +391,14 @@ document.querySelectorAll('#imdb-rating-input span').forEach(span => {
 
 document.getElementById('submit-review')?.addEventListener('click', async () => {
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return alert('Login dulu ya!'), location.href = 'login.html';
-  if (currentRating === 0) return alert('Kasih rating dulu dong!');
+  if (!user) {
+    await klistAlert('Silakan login terlebih dahulu untuk mengirim review!', { title: 'Perlu Login', variant: 'info' });
+    location.href = 'login.html';
+    return;
+  }
+  if (currentRating === 0) return await klistAlert('Pilih skor rating 1–10 terlebih dahulu!', { title: 'Rating Belum Dipilih', variant: 'info' });
   const text = document.getElementById('review-text').value.trim();
-  if (!text) return alert('Tulis sesuatu lah masa kosong!');
+  if (!text) return await klistAlert('Tulis komentar review kamu terlebih dahulu ya!', { title: 'Komentar Kosong', variant: 'info' });
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
@@ -398,7 +406,7 @@ document.getElementById('submit-review')?.addEventListener('click', async () => 
     .eq('id', user.id)
     .single();
 
-  if (profileError || !profile) return alert('Gagal ambil username: ' + (profileError?.message || 'Tidak ditemukan'));
+  if (profileError || !profile) return await klistAlert('Gagal mengambil username: ' + (profileError?.message || 'Tidak ditemukan'), { title: 'Terjadi Kesalahan', variant: 'danger' });
 
   const username = profile.username || 'Anonymous';
 
@@ -409,17 +417,17 @@ document.getElementById('submit-review')?.addEventListener('click', async () => 
       .eq('drama_id', dramaId)
       .eq('user_id', user.id);
 
-    if (error) return alert('Gagal update review: ' + error.message);
-    alert('Review berhasil diupdate! ⭐');
+    if (error) return await klistAlert('Gagal memperbarui review: ' + error.message, { title: 'Gagal', variant: 'danger' });
+    await klistAlert('Review kamu berhasil diperbarui!', { title: 'Review Diperbarui ⭐', variant: 'success' });
   } else {
     const { error } = await supabase
       .from('reviews')
       .insert({ drama_id: dramaId, user_id: user.id, rating: currentRating, review_text: text, username });
 
-    if (error) return alert('Gagal submit review: ' + error.message);
+    if (error) return await klistAlert('Gagal mengirim review: ' + error.message, { title: 'Gagal', variant: 'danger' });
     userHasReviewed = true;
     document.getElementById('submit-review').textContent = 'Update Review';
-    alert('Review berhasil dikirim! Terima kasih ⭐');
+    await klistAlert('Terima kasih! Review kamu sudah berhasil dikirim.', { title: 'Review Terkirim ⭐', variant: 'success' });
   }
 
   fetchReviews();

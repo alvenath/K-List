@@ -312,11 +312,9 @@
     const user = (typeof db !== 'undefined' && db.getUser) ? db.getUser() : null;
     if (!user) {
       showWatchlistToast('Perlu Login', 'Silakan login terlebih dahulu untuk menyimpan watchlist kamu!', 'removed');
-      setTimeout(() => {
-        if (confirm('Kamu belum login. Mau login sekarang untuk menyimpan daftar tontonan?')) {
-          location.href = 'login.html';
-        }
-      }, 400);
+      if (await klistConfirm('Kamu belum login. Mau login sekarang untuk menyimpan daftar tontonan?', { title: 'Perlu Login', confirmText: 'Login Sekarang', variant: 'info' })) {
+        location.href = 'login.html';
+      }
       return;
     }
 
