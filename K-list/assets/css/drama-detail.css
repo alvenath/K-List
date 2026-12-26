@@ -628,3 +628,120 @@
 .btn-cast-fav.favorited svg {
   fill: #fff;
 }
+
+/* Tracker Notes */
+.tracker-notes-input {
+  width: 100%;
+  background: #1e1e1e;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 0.55rem 0.75rem;
+  color: #eee;
+  font-family: inherit;
+  font-size: 0.84rem;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.tracker-notes-input:focus {
+  border-color: #E50914;
+}
+
+.btn-save-notes {
+  align-self: flex-end;
+  background: rgba(229, 9, 20, 0.16);
+  color: #fff;
+  border: 1px solid rgba(229, 9, 20, 0.4);
+  padding: 0.35rem 0.85rem;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 0.2rem;
+  transition: all 0.2s;
+}
+
+.btn-save-notes:hover {
+  background: #E50914;
+  border-color: #E50914;
+}
+
+/* Similar Dramas Recommendations */
+.similar-section {
+  padding: 3rem 0 2rem;
+  border-top: 1px solid #262626;
+}
+
+.similar-section h2 {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 0.3rem;
+}
+
+.similar-subtitle {
+  color: #888;
+  font-size: 0.95rem;
+  margin-bottom: 1.8rem;
+}
+
+.similar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 1.5rem;
+}
+
+.similar-card {
+  position: relative;
+  background: #141418;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.similar-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(229, 9, 20, 0.55);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.65);
+}
+
+.similar-card img {
+  width: 100%;
+  height: 260px;
+  object-fit: cover;
+  display: block;
+}
+
+.similar-info {
+  padding: 0.85rem;
+}
+
+.similar-info h4 {
+  font-size: 0.95rem;
+  color: #fff;
+  margin: 0 0 0.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.similar-meta {
+  font-size: 0.8rem;
+  color: #f5c518;
+  font-weight: 600;
+}
+
+.match-pill {
+  display: inline-block;
+  margin-top: 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #2ecc71;
+  background: rgba(46, 204, 113, 0.14);
+  border: 1px solid rgba(46, 204, 113, 0.3);
+  padding: 0.15rem 0.5rem;
+  border-radius: 20px;
+}

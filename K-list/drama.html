@@ -73,6 +73,8 @@
       <label><input type="checkbox" value="2022"> 2022</label>
       <label><input type="checkbox" value="2021"> 2021</label>
       <label><input type="checkbox" value="2020"> 2020</label>
+      <label><input type="checkbox" value="2019"> 2019</label>
+      <label><input type="checkbox" value="older"> ≤ 2018</label>
     </div>
   </div>
 
@@ -102,7 +104,22 @@
 </aside>
 
     <main class="drama-main">
-      <h1 class="page-title">All Dramas</h1>
+      <div class="drama-main-header">
+        <div>
+          <h1 class="page-title">All Dramas</h1>
+          <p class="drama-result-count" id="drama-result-count">Memuat katalog drama...</p>
+        </div>
+        <div class="drama-toolbar-controls">
+          <input type="text" id="drama-filter-search" class="drama-toolbar-input" placeholder="Cari judul drama..." />
+          <select id="drama-sort-select" class="drama-toolbar-select">
+            <option value="rating_desc">Rating Tertinggi</option>
+            <option value="year_desc">Tahun Terbaru</option>
+            <option value="year_asc">Tahun Terlama</option>
+            <option value="title_asc">Judul (A - Z)</option>
+            <option value="title_desc">Judul (Z - A)</option>
+          </select>
+        </div>
+      </div>
       <div class="drama-grid" id="drama-grid"></div>
       <div class="pagination" id="pagination"></div>
     </main>

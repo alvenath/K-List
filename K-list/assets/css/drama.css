@@ -182,6 +182,53 @@
   transform: scale(1.2);
 }
 
+.drama-main-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.8rem;
+}
+
+.drama-result-count {
+  color: #888;
+  font-size: 0.92rem;
+  margin-top: 0.25rem;
+}
+
+.drama-toolbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.drama-toolbar-input,
+.drama-toolbar-select {
+  background: #1a1a1f;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50px;
+  padding: 0.6rem 1.1rem;
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.drama-toolbar-input:focus,
+.drama-toolbar-select:focus {
+  border-color: #E50914;
+}
+
+.drama-toolbar-input {
+  min-width: 210px;
+}
+
+.drama-toolbar-select {
+  cursor: pointer;
+}
+
 /* Pagination */
 .pagination {
   display: flex;

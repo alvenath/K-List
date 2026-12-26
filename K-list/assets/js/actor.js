@@ -59,7 +59,9 @@ function renderActors(actors) {
     return `
       <div class="actor-card"
            data-birth-range="${yearRange}"
-           data-gender="${actor.gender || ''}">
+           data-gender="${actor.gender || ''}"
+           onclick="if(!event.target.closest('button[data-fav-actor-id]')) location.href='actor-detail.html?id=${actor.id}'"
+           style="cursor:pointer;">
         <img src="${actor.photo_url || 'https://via.placeholder.com/280x380/222/666?text=No+Image'}" 
              alt="${actor.name}"
              onerror="this.src='https://via.placeholder.com/280x380/222/666?text=${encodeURIComponent(actor.name)}'">

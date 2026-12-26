@@ -1,13 +1,15 @@
 let allDramas = []; 
-const itemsPerPage = 5;
+const itemsPerPage = 8;
 let currentPage = 1;
 let filteredDramas = [];
+let currentSort = 'rating_desc';
+let currentSearch = '';
 
 async function fetchDramas() {
   const { data: dramas } = await supabase
     .from('dramas')
     .select(`
-      id, title, year, description, poster_url,
+      id, title, year, description, poster_url, rating,
       drama_genres(genres(name))
     `);
 
@@ -24,21 +26,23 @@ async function fetchDramas() {
 
   allDramas = (dramas || []).map(d => {
     const stats = ratingMap[d.id];
-    const avg = stats?.count > 0 ? (stats.sum / stats.count).toFixed(1) : 'N/A';
+    const numericRating = stats?.count > 0
+      ? (stats.sum / stats.count)
+      : (parseFloat(d.rating) || 0);
+    const avg = numericRating > 0 ? numericRating.toFixed(1) : 'N/A';
     return {
       id: d.id,
       title: d.title,
       year: parseInt(d.year) || 0,
       rating: avg,
+      ratingNum: numericRating,
       img: d.poster_url,
       desc: d.description,
       genre: d.drama_genres?.map(g => g.genres.name) || []
     };
   });
 
-  filteredDramas = [...allDramas];
-  renderDramas();
-  initWatchlistButtons();
+  applyFilters();
 }
 
 function renderCard(d) {
@@ -112,13 +116,33 @@ function renderPagination() {
 function applyFilters() {
   const years = Array.from(document.querySelectorAll('.year-list input:checked')).map(c => c.value);
   const genres = Array.from(document.querySelectorAll('.genre-list input:checked')).map(c => c.value);
+  const q = currentSearch.trim().toLowerCase();
 
   filteredDramas = allDramas.filter(d => {
-    const yearOk = years.length === 0 || years.includes(String(d.year));
+    const yearOk = years.length === 0 || years.some(y => {
+      if (y === 'older') return d.year > 0 && d.year <= 2018;
+      return String(d.year) === y;
+    });
     const dramaGenres = Array.isArray(d.genre) ? d.genre : [];
-    const genreOk = genres.length === 0 || genres.some(g => dramaGenres.includes(g));
-    return yearOk && genreOk;
+    const genreOk = genres.length === 0 || genres.every(g => dramaGenres.includes(g));
+    const searchOk = !q || d.title.toLowerCase().includes(q) || (d.desc || '').toLowerCase().includes(q);
+    return yearOk && genreOk && searchOk;
   });
+
+  // Sort
+  filteredDramas.sort((a, b) => {
+    if (currentSort === 'rating_desc') return (b.ratingNum || 0) - (a.ratingNum || 0);
+    if (currentSort === 'year_desc') return (b.year || 0) - (a.year || 0);
+    if (currentSort === 'year_asc') return (a.year || 0) - (b.year || 0);
+    if (currentSort === 'title_asc') return a.title.localeCompare(b.title);
+    if (currentSort === 'title_desc') return b.title.localeCompare(a.title);
+    return 0;
+  });
+
+  const countEl = document.getElementById('drama-result-count');
+  if (countEl) {
+    countEl.textContent = `Menampilkan ${filteredDramas.length} dari ${allDramas.length} drama`;
+  }
 
   currentPage = 1;
   renderDramas();
@@ -128,6 +152,12 @@ function resetFilters() {
   document.querySelectorAll('.year-list input, .genre-list input').forEach(cb => {
     cb.checked = false;
   });
+  currentSearch = '';
+  const searchEl = document.getElementById('drama-filter-search');
+  if (searchEl) searchEl.value = '';
+  currentSort = 'rating_desc';
+  const sortEl = document.getElementById('drama-sort-select');
+  if (sortEl) sortEl.value = 'rating_desc';
   applyFilters(); 
 }
 
@@ -135,4 +165,12 @@ document.addEventListener("DOMContentLoaded", () => {
   fetchDramas(); 
   document.getElementById('apply-filters')?.addEventListener('click', applyFilters);
   document.getElementById('reset-filters')?.addEventListener('click', resetFilters);
+  document.getElementById('drama-sort-select')?.addEventListener('change', (e) => {
+    currentSort = e.target.value;
+    applyFilters();
+  });
+  document.getElementById('drama-filter-search')?.addEventListener('input', (e) => {
+    currentSearch = e.target.value;
+    applyFilters();
+  });
 });

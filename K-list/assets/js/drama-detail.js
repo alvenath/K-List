@@ -46,6 +46,7 @@ async function fetchDramaData() {
   };
 
   renderDramaDetail(dramaData);
+  renderSimilarDramas(dramaId);
   setupTrailerFunctionality(dramaData.trailerUrl);
   await initDramaTracker(dramaId);
   fetchReviews();
@@ -72,7 +73,7 @@ function renderDramaDetail(d) {
     castGrid.innerHTML = d.cast.slice(0, 10).map(actor => {
       const isActorFav = curUser && actor.actor_id ? db.isFavorite(curUser.id, 'actor', actor.actor_id) : false;
       return `
-        <div class="cast-card" style="position:relative;">
+        <div class="cast-card" style="position:relative; cursor:pointer;" onclick="if(!event.target.closest('button[data-cast-actor-id]')) ${actor.actor_id ? `location.href='actor-detail.html?id=${actor.actor_id}'` : ''}">
           ${actor.actor_id ? `
             <button type="button" class="btn-cast-fav ${isActorFav ? 'favorited' : ''}" data-cast-actor-id="${actor.actor_id}" data-actor-name="${actor.name}" title="${isActorFav ? 'Hapus dari Aktor Favorit' : 'Tambah ke Aktor Favorit'}">
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -112,6 +113,39 @@ function renderDramaDetail(d) {
         }
       };
     });
+  }
+}
+
+function renderSimilarDramas(id) {
+  const section = document.getElementById('similar-section');
+  const grid = document.getElementById('similar-grid');
+  if (!grid || typeof db === 'undefined' || !db.getSimilarDramas) return;
+
+  const similar = db.getSimilarDramas(id, 6);
+  if (!similar || similar.length === 0) {
+    if (section) section.style.display = 'none';
+    return;
+  }
+
+  grid.innerHTML = similar.map(d => {
+    const reasons = [];
+    if (d.sharedActors > 0) reasons.push(`${d.sharedActors} Pemeran Sama`);
+    if (d.sharedGenres > 0) reasons.push(`${d.sharedGenres} Genre Sama`);
+    return `
+      <div class="similar-card" onclick="if(!event.target.closest('button[data-drama-id], .klist-status-popover')) location.href='drama-detail.html?id=${d.id}'">
+        <button type="button" class="watchlist-add" data-drama-id="${d.id}" aria-label="Tambah ke Watchlist">+</button>
+        <img src="${encodeURI(d.poster_url || 'assets/img/no-poster.jpg')}" alt="${d.title}" loading="lazy" onerror="this.onerror=null;this.src='assets/img/no-poster.jpg'">
+        <div class="similar-info">
+          <h4 title="${d.title}">${d.title}</h4>
+          <div class="similar-meta">${d.year || '?'} • ★ ${d.rating || 'N/A'}</div>
+          ${reasons.length ? `<span class="match-pill">${reasons.join(' • ')}</span>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  if (typeof window.initWatchlistButtons === 'function') {
+    window.initWatchlistButtons();
   }
 }
 
@@ -276,10 +310,32 @@ async function initDramaTracker(id) {
         progressBar.style.background = statusColors[currentTrackerItem.status] || '#2ecc71';
       }
       if (scoreSel) scoreSel.value = String(currentTrackerItem.score || 0);
+      const notesEl = document.getElementById('detail-tracker-notes');
+      if (notesEl) notesEl.value = currentTrackerItem.notes || '';
     } else {
       if (extendedFields) extendedFields.style.display = 'none';
     }
   };
+
+  const saveNotesBtn = document.getElementById('btn-detail-save-notes');
+  if (saveNotesBtn) {
+    saveNotesBtn.onclick = async () => {
+      if (!currentTrackerItem) return;
+      const notesVal = document.getElementById('detail-tracker-notes')?.value || '';
+      currentTrackerItem = await db.setWatchlistStatus({
+        dramaId: id,
+        userId: user.id,
+        status: currentTrackerItem.status,
+        progress: currentTrackerItem.progress,
+        total_episodes: currentTrackerItem.total_episodes,
+        score: currentTrackerItem.score,
+        notes: notesVal
+      });
+      if (typeof window.showWatchlistToast === 'function') {
+        window.showWatchlistToast('✓ Catatan Disimpan', 'Catatan pribadimu berhasil diperbarui.', 'success');
+      }
+    };
+  }
 
   updateUI();
 

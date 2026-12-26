@@ -195,8 +195,10 @@
       <div class="tabs-nav">
         <button class="profile-tab-btn active" data-tab="tab-favorites">⭐ Favorit Saya</button>
         <button class="profile-tab-btn" data-tab="tab-dramalist">📋 Daftar Drama</button>
+        <button class="profile-tab-btn" data-tab="tab-activity">🕒 Aktivitas Terbaru</button>
         <button class="profile-tab-btn" data-tab="tab-reviews">✍️ Review Saya</button>
         <button class="profile-tab-btn" data-tab="tab-distribution">📊 Distribusi Rating</button>
+        <button class="profile-tab-btn" data-tab="tab-settings">⚙️ Pengaturan</button>
       </div>
 
       <!-- TAB 1: FAVORITES (Dramas & Actors) -->
@@ -278,6 +280,54 @@
           <p class="desc">Sebaran skor yang telah kamu berikan untuk drama-drama di daftarmu.</p>
           <div class="score-bars" id="score-bars-container">
             <!-- Populated via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: RECENT ACTIVITY -->
+      <div class="tab-pane" id="tab-activity">
+        <div class="activity-feed-container">
+          <h3>Aktivitas Terbaru</h3>
+          <p class="desc" style="color:#888;font-size:0.9rem;margin-bottom:1.2rem;">Riwayat perubahan watchlist, episode, skor, favorit, dan keamanan akunmu.</p>
+          <div class="activity-list" id="profile-activity-list">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: SETTINGS (BACKUP/RESTORE & PASSWORD) -->
+      <div class="tab-pane" id="tab-settings">
+        <div class="settings-grid">
+          <!-- Backup & Restore -->
+          <div class="settings-card">
+            <h3>💾 Backup & Restore Data</h3>
+            <p class="settings-desc">Ekspor seluruh watchlist, skor, catatan pribadi, favorit, dan profilmu ke file <code>.json</code> agar bisa dipindahkan ke perangkat atau browser lain.</p>
+            <div class="settings-actions">
+              <button type="button" class="btn-save" id="btn-export-backup">Export Backup (.json)</button>
+              <label for="input-import-backup" class="btn-primary-outline" style="cursor:pointer;">Import Backup (.json)</label>
+              <input type="file" id="input-import-backup" accept=".json,application/json" style="display:none;" />
+            </div>
+          </div>
+
+          <!-- Change Password -->
+          <div class="settings-card">
+            <h3>🔒 Keamanan & Password</h3>
+            <p class="settings-desc" id="password-status-desc">Atur atau ubah password akunmu agar login menjadi lebih aman.</p>
+            <div class="password-form">
+              <div class="form-group" id="old-password-group">
+                <label>Password Lama</label>
+                <input type="password" id="input-old-password" class="modal-input" placeholder="Masukkan password lama" />
+              </div>
+              <div class="form-group">
+                <label>Password Baru</label>
+                <input type="password" id="input-new-password" class="modal-input" placeholder="Minimal 6 karakter" />
+              </div>
+              <div class="form-group">
+                <label>Konfirmasi Password Baru</label>
+                <input type="password" id="input-confirm-password" class="modal-input" placeholder="Ulangi password baru" />
+              </div>
+              <button type="button" class="btn-save" id="btn-change-password" style="align-self:flex-start;">Simpan Password</button>
+            </div>
           </div>
         </div>
       </div>

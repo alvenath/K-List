@@ -17,6 +17,7 @@ async function initProfilePage() {
   setupTabs();
   setupModal();
   setupActorPickerModal();
+  setupSettingsTab();
 }
 
 async function loadAllProfileData() {
@@ -37,6 +38,7 @@ async function loadAllProfileData() {
   renderDramalistTab();
   renderReviewsTab();
   renderScoreDistributionTab();
+  renderActivityTab();
 }
 
 // 1. RENDER PROFILE HEADER
@@ -158,7 +160,7 @@ function renderFavoritesTab() {
         </div>`;
     } else {
       actorsGrid.innerHTML = favActors.map(a => `
-        <div class="fav-card" onclick="location.href='actor.html'">
+        <div class="fav-card" onclick="if(!event.target.closest('.btn-remove-fav')) location.href='actor-detail.html?id=${a.id}'">
           <button class="btn-remove-fav" data-fav-type="actor" data-id="${a.id}" title="Hapus dari Favorit">✕</button>
           <img src="${a.photo_url || 'assets/img/no-photo.jpg'}" alt="${a.name}" loading="lazy">
           <div class="fav-card-info">
@@ -686,6 +688,141 @@ function setupActorPickerModal() {
   if (doneBtn) doneBtn.onclick = closeModal;
   if (searchInput) {
     searchInput.oninput = (e) => renderActorPickerGrid(e.target.value);
+  }
+}
+
+// 6b. RENDER RECENT ACTIVITY TAB
+function renderActivityTab() {
+  const container = document.getElementById('profile-activity-list');
+  if (!container) return;
+
+  const list = db.getUserActivity ? db.getUserActivity(currentUser.id, 30) : [];
+  if (!list || list.length === 0) {
+    container.innerHTML = `<div style="text-align:center;color:#777;padding:2.5rem 0;font-style:italic;">Belum ada aktivitas tercatat. Coba tambahkan drama, update episode, atau favoritkan aktor!</div>`;
+    return;
+  }
+
+  const iconMap = {
+    watchlist: '📋',
+    progress: '🎬',
+    favorite: '❤️',
+    remove: '🗑️',
+    backup: '💾',
+    security: '🔒',
+    update: '✨'
+  };
+
+  container.innerHTML = list.map(item => {
+    const dt = item.created_at
+      ? new Date(item.created_at).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      : '';
+    const link = item.drama_id
+      ? `drama-detail.html?id=${item.drama_id}`
+      : (item.actor_id ? `actor-detail.html?id=${item.actor_id}` : null);
+    const titleHtml = link
+      ? `<a href="${link}" class="activity-title-link">${item.title}</a>`
+      : `<strong class="activity-title-link">${item.title}</strong>`;
+
+    return `
+      <div class="activity-item">
+        <div class="activity-icon">${iconMap[item.type] || '✨'}</div>
+        <div class="activity-body">
+          <div class="activity-top">
+            ${titleHtml}
+            <span class="activity-time">${dt}</span>
+          </div>
+          <div class="activity-detail">${item.detail || ''}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// 10. SETTINGS TAB (EXPORT/IMPORT BACKUP JSON & CHANGE PASSWORD)
+function setupSettingsTab() {
+  const exportBtn = document.getElementById('btn-export-backup');
+  const importInput = document.getElementById('input-import-backup');
+  const oldPwGroup = document.getElementById('old-password-group');
+  const oldPwInput = document.getElementById('input-old-password');
+  const newPwInput = document.getElementById('input-new-password');
+  const confirmPwInput = document.getElementById('input-confirm-password');
+  const pwStatusDesc = document.getElementById('password-status-desc');
+  const changePwBtn = document.getElementById('btn-change-password');
+
+  const syncPasswordUI = () => {
+    const hasPw = db.hasCustomPassword ? db.hasCustomPassword(currentUser.email) : false;
+    if (oldPwGroup) oldPwGroup.style.display = hasPw ? 'flex' : 'none';
+    if (pwStatusDesc) {
+      pwStatusDesc.textContent = hasPw
+        ? 'Akunmu sudah terlindungi password. Masukkan password lama untuk menggantinya.'
+        : 'Akunmu belum memiliki password khusus. Atur password sekarang untuk keamanan login.';
+    }
+  };
+  syncPasswordUI();
+
+  if (exportBtn) {
+    exportBtn.onclick = async () => {
+      try {
+        const backup = db.exportUserBackup(currentUser.id);
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `klist-backup-${(currentUser.username || 'user').replace(/\s+/g, '_')}-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        await klistAlert('File backup berhasil diunduh! Simpan file ini untuk memindahkan datamu ke perangkat lain.', { title: 'Backup Berhasil 💾', variant: 'success' });
+      } catch (err) {
+        await klistAlert(err.message || 'Gagal mengekspor backup.', { title: 'Gagal Export', variant: 'danger' });
+      }
+    };
+  }
+
+  if (importInput) {
+    importInput.onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        const res = db.importUserBackup(currentUser.id, data);
+        await loadAllProfileData();
+        await klistAlert(`Restore selesai! ${res.importedWatchlist} drama dan ${res.importedReviews} review berhasil dimuat.`, { title: 'Restore Berhasil ✅', variant: 'success' });
+      } catch (err) {
+        await klistAlert(err.message || 'Gagal membaca file backup JSON.', { title: 'Gagal Import', variant: 'danger' });
+      } finally {
+        importInput.value = '';
+      }
+    };
+  }
+
+  if (changePwBtn) {
+    changePwBtn.onclick = async () => {
+      const oldPw = oldPwInput ? oldPwInput.value : '';
+      const newPw = newPwInput ? newPwInput.value : '';
+      const confirmPw = confirmPwInput ? confirmPwInput.value : '';
+
+      if (!newPw || newPw.length < 6) {
+        return await klistAlert('Password baru minimal 6 karakter.', { title: 'Password Terlalu Pendek', variant: 'info' });
+      }
+      if (newPw !== confirmPw) {
+        return await klistAlert('Konfirmasi password baru tidak cocok.', { title: 'Tidak Cocok', variant: 'danger' });
+      }
+
+      const res = await db.changePassword(currentUser.id, oldPw, newPw);
+      if (!res.success) {
+        return await klistAlert(res.error || 'Gagal memperbarui password.', { title: 'Gagal', variant: 'danger' });
+      }
+
+      if (oldPwInput) oldPwInput.value = '';
+      if (newPwInput) newPwInput.value = '';
+      if (confirmPwInput) confirmPwInput.value = '';
+      syncPasswordUI();
+      renderActivityTab();
+      await klistAlert('Password akunmu berhasil disimpan! Password ini akan divalidasi saat kamu login berikutnya.', { title: 'Password Diperbarui 🔒', variant: 'success' });
+    };
   }
 }
 

@@ -468,6 +468,31 @@
   border-color: #f1c40f;
 }
 
+.card-note-wrap {
+  margin-top: 0.2rem;
+}
+
+.card-note-input {
+  width: 100%;
+  background: #232323;
+  color: #ddd;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.8rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.card-note-input::placeholder {
+  color: #777;
+}
+
+.card-note-input:focus {
+  border-color: #E50914;
+}
+
 /* Empty State */
 .empty-state {
   text-align: center;

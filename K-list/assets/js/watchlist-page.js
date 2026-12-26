@@ -221,6 +221,11 @@ function renderFilteredList() {
                 <option value="1" ${score === 1 ? 'selected' : ''}>★ 1 (Bencana)</option>
               </select>
             </div>
+
+            <!-- Personal Note -->
+            <div class="card-note-wrap">
+              <input type="text" class="card-note-input" data-note-id="${item.drama_id}" value="${(item.notes || '').replace(/"/g, '&quot;')}" placeholder="Catatan pribadi..." />
+            </div>
           </div>
         </div>
       </div>
@@ -288,6 +293,38 @@ function attachCardEvents() {
         score: newScore
       });
       await fetchWatchlistData();
+    };
+  });
+
+  // 4b. Note Input Save on Enter or Blur
+  document.querySelectorAll('.card-note-input').forEach(input => {
+    input.onclick = (e) => e.stopPropagation();
+    const saveNote = async () => {
+      const dramaId = parseInt(input.dataset.noteId, 10);
+      const curItem = currentWatchlist.find(w => w.drama_id === dramaId) || {};
+      const newNote = input.value.trim();
+      if ((curItem.notes || '') === newNote) return;
+
+      await db.setWatchlistStatus({
+        dramaId,
+        userId: activeUser.id,
+        status: curItem.status || 'watching',
+        progress: curItem.progress || 0,
+        total_episodes: curItem.total_episodes || 16,
+        score: curItem.score || 0,
+        notes: newNote
+      });
+      curItem.notes = newNote;
+      if (typeof window.showWatchlistToast === 'function') {
+        window.showWatchlistToast('✓ Catatan Disimpan', 'Catatan pribadi diperbarui.', 'success');
+      }
+    };
+    input.onblur = saveNote;
+    input.onkeydown = (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        input.blur();
+      }
     };
   });
 

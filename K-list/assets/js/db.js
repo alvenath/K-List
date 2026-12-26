@@ -17,8 +17,22 @@
     REVIEWS: 'klist_reviews',
     USER: 'klist_current_user',
     USERS: 'klist_users',
-    PROFILES: 'klist_custom_profiles'
+    PROFILES: 'klist_custom_profiles',
+    ACTIVITY: 'klist_user_activity'
   };
+
+  async function hashPassword(password) {
+    const str = String(password || '');
+    if (window.crypto && window.crypto.subtle) {
+      const buf = new TextEncoder().encode('klist_salt_' + str);
+      const digest = await window.crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    // Lightweight fallback hash for non-HTTPS contexts
+    let h = 5381;
+    for (let i = 0; i < str.length; i++) h = ((h << 5) + h) ^ str.charCodeAt(i);
+    return 'fb_' + (h >>> 0).toString(16);
+  }
 
   function getLocal(key, fallback) {
     try {
@@ -335,6 +349,16 @@
       }
 
       setLocal(STORAGE_KEYS.WATCHLIST, list);
+      if (this.logActivity && userId) {
+        const d = (KLIST.dramas || []).find(x => Number(x.id) === dramaId);
+        const statusLabels = { watching: 'Watching', completed: 'Watched', planning: 'Want to Watch', stalled: 'Stalled', dropped: 'Dropped' };
+        this.logActivity(userId, {
+          type: 'watchlist',
+          drama_id: dramaId,
+          title: d?.title || `Drama #${dramaId}`,
+          detail: `Status: ${statusLabels[status] || status}${progress ? ` • Ep ${progress}/${total_episodes}` : ''}${score ? ` • Skor ${score}/10` : ''}`
+        });
+      }
       return item;
     },
 
@@ -369,6 +393,15 @@
       }
 
       setLocal(STORAGE_KEYS.WATCHLIST, list);
+      if (this.logActivity && userId) {
+        const d = (KLIST.dramas || []).find(x => Number(x.id) === dramaId);
+        this.logActivity(userId, {
+          type: 'progress',
+          drama_id: dramaId,
+          title: d?.title || `Drama #${dramaId}`,
+          detail: `Update progress ke Ep ${newProgress}/${total}${newProgress === total ? ' (Selesai!)' : ''}`
+        });
+      }
       return item;
     },
 
@@ -389,6 +422,15 @@
       let list = getLocal(STORAGE_KEYS.WATCHLIST, []);
       list = list.filter(w => !(Number(w.drama_id) === dramaId && String(w.user_id) === String(userId)));
       setLocal(STORAGE_KEYS.WATCHLIST, list);
+      if (this.logActivity && userId) {
+        const d = (KLIST.dramas || []).find(x => Number(x.id) === dramaId);
+        this.logActivity(userId, {
+          type: 'remove',
+          drama_id: dramaId,
+          title: d?.title || `Drama #${dramaId}`,
+          detail: 'Dihapus dari daftar Watchlist'
+        });
+      }
       return true;
     },
 
@@ -574,6 +616,18 @@
 
       profiles[userId] = prof;
       setLocal(STORAGE_KEYS.PROFILES, profiles);
+      if (this.logActivity && userId) {
+        const entity = favType === 'actors'
+          ? (KLIST.actors || []).find(a => Number(a.id) === itemId)
+          : (KLIST.dramas || []).find(d => Number(d.id) === itemId);
+        this.logActivity(userId, {
+          type: 'favorite',
+          drama_id: favType === 'dramas' ? itemId : null,
+          actor_id: favType === 'actors' ? itemId : null,
+          title: entity?.title || entity?.name || `${type} #${itemId}`,
+          detail: isFavorited ? `Ditambahkan ke ${favType === 'actors' ? 'Aktor' : 'Drama'} Favorit` : `Dihapus dari ${favType === 'actors' ? 'Aktor' : 'Drama'} Favorit`
+        });
+      }
       return { success: true, isFavorited, favorites: prof.favorites };
     },
 
@@ -584,6 +638,201 @@
       const prof = profiles[userId];
       if (!prof || !prof.favorites || !Array.isArray(prof.favorites[favType])) return false;
       return prof.favorites[favType].includes(itemId);
+    },
+
+    // ----------------- ACTIVITY LOG -----------------
+    logActivity(userId, entry) {
+      if (!userId || !entry) return;
+      const all = getLocal(STORAGE_KEYS.ACTIVITY, {});
+      if (!Array.isArray(all[userId])) all[userId] = [];
+      all[userId].unshift({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        type: entry.type || 'update',
+        drama_id: entry.drama_id || null,
+        actor_id: entry.actor_id || null,
+        title: entry.title || '',
+        detail: entry.detail || '',
+        created_at: new Date().toISOString()
+      });
+      all[userId] = all[userId].slice(0, 60);
+      setLocal(STORAGE_KEYS.ACTIVITY, all);
+    },
+
+    getUserActivity(userId, limit = 30) {
+      if (!userId) return [];
+      const all = getLocal(STORAGE_KEYS.ACTIVITY, {});
+      return (Array.isArray(all[userId]) ? all[userId] : []).slice(0, limit);
+    },
+
+    // ----------------- ACTOR DETAIL & SIMILAR DRAMAS -----------------
+    getActorById(actorId) {
+      const id = parseInt(actorId, 10);
+      const actor = (KLIST.actors || []).find(a => Number(a.id) === id);
+      if (!actor) return null;
+
+      const roles = (KLIST.drama_actors || []).filter(da => Number(da.actor_id) === id);
+      const dramas = roles.map(da => {
+        const d = (KLIST.dramas || []).find(item => Number(item.id) === Number(da.drama_id));
+        if (!d) return null;
+        return {
+          ...d,
+          character_name: da.character_name,
+          is_lead: da.is_lead
+        };
+      }).filter(Boolean).sort((a, b) => (b.year || 0) - (a.year || 0));
+
+      return { ...actor, dramas };
+    },
+
+    getSimilarDramas(dramaId, limit = 6) {
+      const id = parseInt(dramaId, 10);
+      const target = (KLIST.dramas || []).find(d => Number(d.id) === id);
+      if (!target) return [];
+
+      const targetGenres = new Set((target.genreNames || []).map(g => g.toLowerCase()));
+      const targetActors = new Set(
+        (KLIST.drama_actors || []).filter(da => Number(da.drama_id) === id).map(da => Number(da.actor_id))
+      );
+
+      return (KLIST.dramas || [])
+        .filter(d => Number(d.id) !== id)
+        .map(d => {
+          const sharedGenres = (d.genreNames || []).filter(g => targetGenres.has(g.toLowerCase())).length;
+          const dActors = (KLIST.drama_actors || []).filter(da => Number(da.drama_id) === Number(d.id));
+          const sharedActors = dActors.filter(da => targetActors.has(Number(da.actor_id))).length;
+          const matchScore = sharedGenres * 2 + sharedActors * 3;
+          return { ...d, matchScore, sharedGenres, sharedActors };
+        })
+        .filter(d => d.matchScore > 0)
+        .sort((a, b) => b.matchScore - a.matchScore || (parseFloat(b.rating) || 0) - (parseFloat(a.rating) || 0))
+        .slice(0, limit);
+    },
+
+    // ----------------- BACKUP / RESTORE (JSON) -----------------
+    exportUserBackup(userId) {
+      const uid = String(userId || '');
+      const profiles = getLocal(STORAGE_KEYS.PROFILES, {});
+      const watchlist = dedupeWatchlist(getLocal(STORAGE_KEYS.WATCHLIST, [])).list.filter(w => String(w.user_id) === uid);
+      const reviews = getLocal(STORAGE_KEYS.REVIEWS, []).filter(r => String(r.user_id) === uid);
+      const activity = this.getUserActivity(uid, 60);
+
+      return {
+        app: 'K-List',
+        version: 2,
+        exported_at: new Date().toISOString(),
+        user_id: uid,
+        profile: profiles[uid] || null,
+        watchlist,
+        reviews,
+        activity
+      };
+    },
+
+    importUserBackup(userId, backup) {
+      if (!backup || typeof backup !== 'object' || backup.app !== 'K-List') {
+        throw new Error('File backup tidak valid. Pastikan file berasal dari Export Backup K-List.');
+      }
+      const uid = String(userId);
+
+      // 1. Profile
+      if (backup.profile && typeof backup.profile === 'object') {
+        const profiles = getLocal(STORAGE_KEYS.PROFILES, {});
+        profiles[uid] = { ...backup.profile, id: uid, updated_at: new Date().toISOString() };
+        setLocal(STORAGE_KEYS.PROFILES, profiles);
+        const curUser = getLocal(STORAGE_KEYS.USER, null);
+        if (curUser && String(curUser.id) === uid) {
+          if (profiles[uid].username) curUser.username = profiles[uid].username;
+          if (profiles[uid].avatar) curUser.avatar = profiles[uid].avatar;
+          setLocal(STORAGE_KEYS.USER, curUser);
+        }
+      }
+
+      // 2. Watchlist (merge & dedupe)
+      let importedWl = 0;
+      if (Array.isArray(backup.watchlist)) {
+        const existingWl = getLocal(STORAGE_KEYS.WATCHLIST, []);
+        const normalized = backup.watchlist.map(w => ({
+          ...w,
+          user_id: uid,
+          drama_id: Number(w.drama_id)
+        }));
+        const merged = dedupeWatchlist([...existingWl, ...normalized]).list;
+        setLocal(STORAGE_KEYS.WATCHLIST, merged);
+        importedWl = normalized.length;
+      }
+
+      // 3. Reviews (merge by drama_id + user_id)
+      let importedRev = 0;
+      if (Array.isArray(backup.reviews)) {
+        const existingRev = getLocal(STORAGE_KEYS.REVIEWS, []);
+        backup.reviews.forEach(r => {
+          const did = Number(r.drama_id);
+          const idx = existingRev.findIndex(x => Number(x.drama_id) === did && String(x.user_id) === uid);
+          const item = { ...r, drama_id: did, user_id: uid };
+          if (idx !== -1) existingRev[idx] = item;
+          else existingRev.unshift(item);
+          importedRev++;
+        });
+        setLocal(STORAGE_KEYS.REVIEWS, existingRev);
+      }
+
+      // 4. Activity
+      if (Array.isArray(backup.activity)) {
+        const allAct = getLocal(STORAGE_KEYS.ACTIVITY, {});
+        allAct[uid] = backup.activity.slice(0, 60);
+        setLocal(STORAGE_KEYS.ACTIVITY, allAct);
+      }
+
+      this.logActivity(uid, {
+        type: 'backup',
+        title: 'Restore Backup JSON',
+        detail: `Mengimpor ${importedWl} drama & ${importedRev} review.`
+      });
+
+      return { importedWatchlist: importedWl, importedReviews: importedRev };
+    },
+
+    // ----------------- PASSWORD MANAGEMENT -----------------
+    async changePassword(userId, oldPassword, newPassword) {
+      if (!newPassword || newPassword.length < 6) {
+        return { success: false, error: 'Password baru minimal 6 karakter.' };
+      }
+      const curUser = this.getUser();
+      if (!curUser) return { success: false, error: 'Kamu belum login.' };
+
+      const users = getLocal(STORAGE_KEYS.USERS, {});
+      const key = String(curUser.email || userId).toLowerCase();
+      const record = users[key];
+
+      if (record && record.passwordHash) {
+        const oldHash = await hashPassword(oldPassword || '');
+        if (oldHash !== record.passwordHash) {
+          return { success: false, error: 'Password lama tidak sesuai.' };
+        }
+      }
+
+      const newHash = await hashPassword(newPassword);
+      users[key] = {
+        email: curUser.email,
+        user_id: String(userId),
+        passwordHash: newHash,
+        updated_at: new Date().toISOString()
+      };
+      setLocal(STORAGE_KEYS.USERS, users);
+
+      this.logActivity(userId, {
+        type: 'security',
+        title: 'Password Diperbarui',
+        detail: 'Password akun berhasil diubah.'
+      });
+
+      return { success: true };
+    },
+
+    hasCustomPassword(email) {
+      const users = getLocal(STORAGE_KEYS.USERS, {});
+      const record = users[String(email || '').toLowerCase()];
+      return !!(record && record.passwordHash);
     },
 
     // ----------------- AUTHENTICATION -----------------
@@ -604,6 +853,16 @@
     },
 
     async login(email, password) {
+      const emailKey = String(email || '').toLowerCase();
+      const users = getLocal(STORAGE_KEYS.USERS, {});
+      const record = users[emailKey];
+      if (record && record.passwordHash) {
+        const checkHash = await hashPassword(password || '');
+        if (checkHash !== record.passwordHash) {
+          return { user: null, error: { message: 'Email atau password salah. Silakan coba lagi.' } };
+        }
+      }
+
       if (isServerRunning) {
         try {
           const res = await fetch('/api/auth/login', {
@@ -635,6 +894,17 @@
     },
 
     async register(email, password) {
+      const emailKey = String(email || '').toLowerCase();
+      if (password && password.length >= 6) {
+        const users = getLocal(STORAGE_KEYS.USERS, {});
+        users[emailKey] = {
+          email: email,
+          passwordHash: await hashPassword(password),
+          created_at: new Date().toISOString()
+        };
+        setLocal(STORAGE_KEYS.USERS, users);
+      }
+
       if (isServerRunning) {
         try {
           const res = await fetch('/api/auth/register', {

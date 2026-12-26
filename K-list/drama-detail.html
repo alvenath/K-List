@@ -128,6 +128,13 @@
               </select>
             </div>
 
+            <!-- Personal Notes -->
+            <div class="tracker-field">
+              <label>Catatan Pribadi</label>
+              <textarea id="detail-tracker-notes" class="tracker-notes-input" rows="2" placeholder="Contoh: Lanjut pas weekend, plot twist seru..."></textarea>
+              <button type="button" id="btn-detail-save-notes" class="btn-save-notes">Simpan Catatan</button>
+            </div>
+
             <div class="tracker-actions-bottom">
               <button id="btn-detail-remove" class="btn-text-danger" type="button">Hapus dari Daftar</button>
             </div>
@@ -160,6 +167,13 @@
   <section class="cast-section container">
     <h2>Main Cast</h2>
     <div class="cast-grid" id="cast-grid"></div>
+  </section>
+
+  <!-- SIMILAR DRAMAS (Anime-Planet Style Recommendations) -->
+  <section class="similar-section container" id="similar-section">
+    <h2>Rekomendasi Serupa</h2>
+    <p class="similar-subtitle">Berdasarkan genre dan pemeran yang sama</p>
+    <div class="similar-grid" id="similar-grid"></div>
   </section>
 
   <!-- REVIEWS -->
