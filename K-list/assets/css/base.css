@@ -177,11 +177,20 @@ display: block !important;
 }
 
 .suggestion-item img {
-  width: 50px !important;
-  height: auto !important;
-  margin-right: 10px !important;
-  border-radius: 4px;
-  
+  width: 48px !important;
+  height: 68px !important;
+  margin-right: 12px !important;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.suggestion-item[data-type="actor"] img {
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  object-position: top !important;
 }
 .suggestion-info {
   flex: 1;
