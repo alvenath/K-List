@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#E50914" />
+  <title>Admin Panel - K-list</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="assets/css/base.css" />
+  <link rel="stylesheet" href="assets/css/home.css" />
+  <link rel="stylesheet" href="assets/css/admin.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="page-transition">
+
+  <!-- NAVBAR -->
+  <header class="main-header" id="navbar-placeholder">
+    <div class="container nav-container">
+      <div class="logo">
+        <h1 class="logo-gradient"><a href="index.html">K-list</a></h1>
+      </div>
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="drama.html">Drama</a>
+        <a href="actor.html">Actors</a>
+        <a href="admin.html" class="active">Admin</a>
+      </nav>
+      <div class="right-icons">
+        <a href="watchlist.html" class="icon-btn watchlist-btn" title="Watchlist">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="20" height="20">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" />
+          </svg>
+          <span>Watchlist</span>
+        </a>
+        <div class="user-menu">
+          <button class="user-btn" id="user-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="20" height="20">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+            </svg>
+          </button>
+          <div class="dropdown-menu" id="user-dropdown">
+            <a href="login.html">Login</a>
+            <a href="register.html">Register</a>
+            <a href="#" id="logout-link" style="display:none;">Logout</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container admin-container">
+    <div class="admin-header">
+      <div>
+        <h1 class="admin-title">Admin Dashboard</h1>
+        <p class="admin-subtitle" id="admin-greeting">Kelola katalog drama, aktor, dan moderasi review K-List.</p>
+      </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="admin-stats-grid">
+      <div class="admin-stat-card">
+        <div class="stat-num" id="stat-dramas">0</div>
+        <div class="stat-lbl">Total Drama</div>
+      </div>
+      <div class="admin-stat-card">
+        <div class="stat-num" id="stat-actors">0</div>
+        <div class="stat-lbl">Total Aktor</div>
+      </div>
+      <div class="admin-stat-card">
+        <div class="stat-num" id="stat-reviews">0</div>
+        <div class="stat-lbl">Total Review</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="admin-tabs">
+      <button class="admin-tab-btn active" data-admin-tab="drama">🎬 Kelola Drama</button>
+      <button class="admin-tab-btn" data-admin-tab="actor">🎭 Kelola Aktor</button>
+      <button class="admin-tab-btn" data-admin-tab="reviews">🛡️ Moderasi Review</button>
+    </div>
+
+    <!-- DRAMA TAB -->
+    <section class="admin-pane active" id="pane-drama">
+      <div class="admin-toolbar">
+        <input type="text" id="admin-search-drama" class="admin-input" placeholder="Cari drama..." />
+        <button type="button" class="admin-btn-primary" id="btn-add-drama">+ Tambah Drama</button>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Poster</th>
+              <th>Judul</th>
+              <th>Tahun</th>
+              <th>Rating</th>
+              <th>Genre</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="admin-drama-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ACTOR TAB -->
+    <section class="admin-pane" id="pane-actor">
+      <div class="admin-toolbar">
+        <input type="text" id="admin-search-actor" class="admin-input" placeholder="Cari aktor..." />
+        <button type="button" class="admin-btn-primary" id="btn-add-actor">+ Tambah Aktor</button>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Foto</th>
+              <th>Nama</th>
+              <th>Lahir</th>
+              <th>Gender</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="admin-actor-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- REVIEWS TAB -->
+    <section class="admin-pane" id="pane-reviews">
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Drama</th>
+              <th>User</th>
+              <th>Rating</th>
+              <th>Komentar</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="admin-reviews-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- DRAMA FORM MODAL -->
+  <div class="modal-backdrop" id="admin-drama-modal" style="display:none;">
+    <div class="admin-modal">
+      <h3 id="drama-modal-title">Tambah Drama</h3>
+      <input type="hidden" id="form-drama-id" />
+      <label>Judul Drama</label>
+      <input type="text" id="form-drama-title" class="admin-input" placeholder="Contoh: Queen of Tears" />
+      <div class="admin-row-2">
+        <div>
+          <label>Tahun Rilis</label>
+          <input type="number" id="form-drama-year" class="admin-input" placeholder="2025" />
+        </div>
+        <div>
+          <label>Rating</label>
+          <input type="number" step="0.1" min="0" max="10" id="form-drama-rating" class="admin-input" placeholder="8.8" />
+        </div>
+      </div>
+      <label>Genre (pisahkan dengan koma)</label>
+      <input type="text" id="form-drama-genres" class="admin-input" placeholder="Romance, Comedy, Drama" />
+      <label>URL Poster</label>
+      <input type="text" id="form-drama-poster" class="admin-input" placeholder="assets/img/poster/..." />
+      <label>URL Trailer YouTube (Opsional)</label>
+      <input type="text" id="form-drama-trailer" class="admin-input" placeholder="https://www.youtube.com/watch?v=..." />
+      <label>Sinopsis</label>
+      <textarea id="form-drama-desc" class="admin-input" rows="3" placeholder="Ringkasan cerita drama..."></textarea>
+      <div class="admin-modal-actions">
+        <button type="button" class="admin-btn-ghost" id="btn-cancel-drama-modal">Batal</button>
+        <button type="button" class="admin-btn-primary" id="btn-save-drama-modal">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTOR FORM MODAL -->
+  <div class="modal-backdrop" id="admin-actor-modal" style="display:none;">
+    <div class="admin-modal">
+      <h3 id="actor-modal-title">Tambah Aktor</h3>
+      <input type="hidden" id="form-actor-id" />
+      <label>Nama Lengkap</label>
+      <input type="text" id="form-actor-name" class="admin-input" placeholder="Contoh: Song Joong-ki" />
+      <div class="admin-row-2">
+        <div>
+          <label>Tahun Lahir</label>
+          <input type="number" id="form-actor-birth" class="admin-input" placeholder="1985" />
+        </div>
+        <div>
+          <label>Gender</label>
+          <select id="form-actor-gender" class="admin-input">
+            <option value="Pria">Pria</option>
+            <option value="Wanita">Wanita</option>
+          </select>
+        </div>
+      </div>
+      <label>URL Foto</label>
+      <input type="text" id="form-actor-photo" class="admin-input" placeholder="assets/img/actors/..." />
+      <label>Biografi</label>
+      <textarea id="form-actor-bio" class="admin-input" rows="3" placeholder="Profil singkat aktor..."></textarea>
+      <div class="admin-modal-actions">
+        <button type="button" class="admin-btn-ghost" id="btn-cancel-actor-modal">Batal</button>
+        <button type="button" class="admin-btn-primary" id="btn-save-actor-modal">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/db.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/main.js"></script>
+  <script src="assets/js/admin.js"></script>
+</body>
+</html>

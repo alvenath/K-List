@@ -1,0 +1,18 @@
+{
+  "name": "K-list — K-Drama Tracker",
+  "short_name": "K-list",
+  "description": "Temukan, lacak, beri skor, dan kelola daftar tontonan drama Korea favoritmu.",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#0b0c0f",
+  "theme_color": "#E50914",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "assets/img/icon-klist.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

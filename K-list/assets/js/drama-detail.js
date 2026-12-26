@@ -221,9 +221,13 @@ async function checkIfUserHasReviewed() {
       s.classList.toggle('active', i + 1 <= currentRating);
     });
     document.getElementById('submit-review').textContent = 'Update Review';
+    const delBtn = document.getElementById('delete-review-btn');
+    if (delBtn) delBtn.style.display = 'inline-block';
   } else {
     userHasReviewed = false;
     document.getElementById('submit-review').textContent = 'Kirim Review';
+    const delBtn = document.getElementById('delete-review-btn');
+    if (delBtn) delBtn.style.display = 'none';
   }
 }
 
@@ -483,11 +487,32 @@ document.getElementById('submit-review')?.addEventListener('click', async () => 
     if (error) return await klistAlert('Gagal mengirim review: ' + error.message, { title: 'Gagal', variant: 'danger' });
     userHasReviewed = true;
     document.getElementById('submit-review').textContent = 'Update Review';
+    const delBtn = document.getElementById('delete-review-btn');
+    if (delBtn) delBtn.style.display = 'inline-block';
     await klistAlert('Terima kasih! Review kamu sudah berhasil dikirim.', { title: 'Review Terkirim ⭐', variant: 'success' });
   }
 
   fetchReviews();
   checkIfUserHasReviewed();
+});
+
+document.getElementById('delete-review-btn')?.addEventListener('click', async () => {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  if (!(await klistConfirm('Hapus review kamu untuk drama ini?', { title: 'Hapus Review', confirmText: 'Hapus' }))) return;
+  db.deleteReview(dramaId, user.id);
+  userHasReviewed = false;
+  currentRating = 0;
+  document.getElementById('selected-rating').textContent = '0';
+  document.getElementById('review-text').value = '';
+  document.querySelectorAll('#imdb-rating-input span').forEach(s => s.classList.remove('active'));
+  document.getElementById('submit-review').textContent = 'Kirim Review';
+  const delBtn = document.getElementById('delete-review-btn');
+  if (delBtn) delBtn.style.display = 'none';
+  fetchReviews();
+  if (typeof window.showWatchlistToast === 'function') {
+    window.showWatchlistToast('Review Dihapus', 'Review kamu telah dihapus.', 'removed');
+  }
 });
 
 document.addEventListener('DOMContentLoaded', async () => {

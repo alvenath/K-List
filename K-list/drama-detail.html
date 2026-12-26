@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#E50914" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="assets/img/icon-klist.svg" />
   <title>Vincenzo - K-list</title>
   <link rel="stylesheet" href="assets/css/base.css" />
   <link rel="stylesheet" href="assets/css/drama-detail.css" />
@@ -200,7 +203,10 @@
       <div class="rating-display"><strong id="selected-rating">0</strong><small>/10</small></div>
     </div>
     <textarea placeholder="Tulis review kamu..." id="review-text"></textarea>
-    <button id="submit-review">Kirim Review</button>
+    <div style="display:flex; gap:0.8rem; align-items:center; flex-wrap:wrap;">
+      <button id="submit-review">Kirim Review</button>
+      <button type="button" id="delete-review-btn" style="display:none; background:rgba(231,76,60,0.14); color:#ff6b6b; border:1px solid rgba(231,76,60,0.4); padding:12px 24px; border-radius:50px; font-weight:600; cursor:pointer;">Hapus Review</button>
+    </div>
   </div>
 
  <div class="reviews-list" id="reviews-list">

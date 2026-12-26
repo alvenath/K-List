@@ -18,8 +18,35 @@
     USER: 'klist_current_user',
     USERS: 'klist_users',
     PROFILES: 'klist_custom_profiles',
-    ACTIVITY: 'klist_user_activity'
+    ACTIVITY: 'klist_user_activity',
+    CUSTOM_LISTS: 'klist_custom_lists',
+    CUSTOM_DRAMAS: 'klist_admin_dramas',
+    CUSTOM_ACTORS: 'klist_admin_actors',
+    DELETED_DRAMAS: 'klist_admin_deleted_dramas',
+    DELETED_ACTORS: 'klist_admin_deleted_actors',
+    CLOUD_CONFIG: 'klist_cloud_config'
   };
+
+  function applyAdminOverlays() {
+    const delDramas = new Set((getLocal(STORAGE_KEYS.DELETED_DRAMAS, []) || []).map(Number));
+    const customDramas = getLocal(STORAGE_KEYS.CUSTOM_DRAMAS, []) || [];
+    if (Array.isArray(KLIST.dramas)) {
+      const map = new Map();
+      KLIST.dramas.forEach(d => { if (!delDramas.has(Number(d.id))) map.set(Number(d.id), d); });
+      customDramas.forEach(d => { if (!delDramas.has(Number(d.id))) map.set(Number(d.id), d); });
+      KLIST.dramas = Array.from(map.values());
+    }
+
+    const delActors = new Set((getLocal(STORAGE_KEYS.DELETED_ACTORS, []) || []).map(Number));
+    const customActors = getLocal(STORAGE_KEYS.CUSTOM_ACTORS, []) || [];
+    if (Array.isArray(KLIST.actors)) {
+      const map = new Map();
+      KLIST.actors.forEach(a => { if (!delActors.has(Number(a.id))) map.set(Number(a.id), a); });
+      customActors.forEach(a => { if (!delActors.has(Number(a.id))) map.set(Number(a.id), a); });
+      KLIST.actors = Array.from(map.values());
+    }
+  }
+  applyAdminOverlays();
 
   async function hashPassword(password) {
     const str = String(password || '');
@@ -235,6 +262,37 @@
 
       setLocal(STORAGE_KEYS.REVIEWS, all);
       return reviewResult;
+    },
+
+    deleteReview(dramaId, userId) {
+      const did = parseInt(dramaId, 10);
+      const uid = String(userId || '');
+      let all = getLocal(STORAGE_KEYS.REVIEWS, KLIST.reviews || []);
+      const before = all.length;
+      all = all.filter(r => !(Number(r.drama_id) === did && String(r.user_id) === uid));
+      setLocal(STORAGE_KEYS.REVIEWS, all);
+      if (this.logActivity && uid && all.length < before) {
+        const d = (KLIST.dramas || []).find(x => Number(x.id) === did);
+        this.logActivity(uid, {
+          type: 'remove',
+          drama_id: did,
+          title: d?.title || `Drama #${did}`,
+          detail: 'Menghapus review pribadi'
+        });
+      }
+      return all.length < before;
+    },
+
+    deleteReviewById(reviewId) {
+      const rid = Number(reviewId);
+      let all = getLocal(STORAGE_KEYS.REVIEWS, KLIST.reviews || []);
+      all = all.filter(r => Number(r.id) !== rid);
+      setLocal(STORAGE_KEYS.REVIEWS, all);
+      return true;
+    },
+
+    getAllReviews() {
+      return getLocal(STORAGE_KEYS.REVIEWS, KLIST.reviews || []);
     },
 
     // ----------------- WATCHLIST (Anime-Planet Style Tracking) -----------------
@@ -715,16 +773,18 @@
       const watchlist = dedupeWatchlist(getLocal(STORAGE_KEYS.WATCHLIST, [])).list.filter(w => String(w.user_id) === uid);
       const reviews = getLocal(STORAGE_KEYS.REVIEWS, []).filter(r => String(r.user_id) === uid);
       const activity = this.getUserActivity(uid, 60);
+      const customLists = this.getCustomLists(uid);
 
       return {
         app: 'K-List',
-        version: 2,
+        version: 3,
         exported_at: new Date().toISOString(),
         user_id: uid,
         profile: profiles[uid] || null,
         watchlist,
         reviews,
-        activity
+        activity,
+        customLists
       };
     },
 
@@ -783,6 +843,13 @@
         setLocal(STORAGE_KEYS.ACTIVITY, allAct);
       }
 
+      // 5. Custom Lists
+      if (Array.isArray(backup.customLists)) {
+        const allLists = getLocal(STORAGE_KEYS.CUSTOM_LISTS, {});
+        allLists[uid] = backup.customLists;
+        setLocal(STORAGE_KEYS.CUSTOM_LISTS, allLists);
+      }
+
       this.logActivity(uid, {
         type: 'backup',
         title: 'Restore Backup JSON',
@@ -833,6 +900,190 @@
       const users = getLocal(STORAGE_KEYS.USERS, {});
       const record = users[String(email || '').toLowerCase()];
       return !!(record && record.passwordHash);
+    },
+
+    // ----------------- CUSTOM LISTS (Anime-Planet Collections) -----------------
+    getCustomLists(userId) {
+      if (!userId) return [];
+      const all = getLocal(STORAGE_KEYS.CUSTOM_LISTS, {});
+      return Array.isArray(all[String(userId)]) ? all[String(userId)] : [];
+    },
+
+    createCustomList(userId, { name, description = '' }) {
+      const uid = String(userId || '');
+      const cleanName = String(name || '').trim();
+      if (!uid || !cleanName) return null;
+      const all = getLocal(STORAGE_KEYS.CUSTOM_LISTS, {});
+      if (!Array.isArray(all[uid])) all[uid] = [];
+      const newList = {
+        id: 'list-' + Date.now(),
+        name: cleanName,
+        description: String(description || '').trim(),
+        drama_ids: [],
+        created_at: new Date().toISOString()
+      };
+      all[uid].unshift(newList);
+      setLocal(STORAGE_KEYS.CUSTOM_LISTS, all);
+      this.logActivity(uid, {
+        type: 'watchlist',
+        title: `Koleksi Baru: ${cleanName}`,
+        detail: 'Membuat custom list baru'
+      });
+      return newList;
+    },
+
+    deleteCustomList(userId, listId) {
+      const uid = String(userId || '');
+      const all = getLocal(STORAGE_KEYS.CUSTOM_LISTS, {});
+      if (!Array.isArray(all[uid])) return false;
+      all[uid] = all[uid].filter(l => l.id !== listId);
+      setLocal(STORAGE_KEYS.CUSTOM_LISTS, all);
+      return true;
+    },
+
+    toggleDramaInCustomList(userId, listId, dramaId) {
+      const uid = String(userId || '');
+      const did = Number(dramaId);
+      const all = getLocal(STORAGE_KEYS.CUSTOM_LISTS, {});
+      const list = (all[uid] || []).find(l => l.id === listId);
+      if (!list) return null;
+      if (!Array.isArray(list.drama_ids)) list.drama_ids = [];
+      const idx = list.drama_ids.map(Number).indexOf(did);
+      let added = false;
+      if (idx !== -1) {
+        list.drama_ids.splice(idx, 1);
+      } else {
+        list.drama_ids.push(did);
+        added = true;
+      }
+      setLocal(STORAGE_KEYS.CUSTOM_LISTS, all);
+      return { added, list };
+    },
+
+    // ----------------- ADMIN CRUD (PERSISTENT OVERLAY) -----------------
+    saveDrama(dramaData) {
+      const custom = getLocal(STORAGE_KEYS.CUSTOM_DRAMAS, []);
+      const isEdit = Boolean(dramaData.id);
+      const id = isEdit
+        ? Number(dramaData.id)
+        : Math.max(0, ...(KLIST.dramas || []).map(d => Number(d.id) || 0)) + 1;
+      const genres = Array.isArray(dramaData.genreNames)
+        ? dramaData.genreNames
+        : String(dramaData.genres || '').split(',').map(s => s.trim()).filter(Boolean);
+      const entry = {
+        id,
+        title: String(dramaData.title || '').trim(),
+        year: parseInt(dramaData.year, 10) || 2025,
+        rating: parseFloat(dramaData.rating) || 8.0,
+        poster_url: String(dramaData.poster_url || 'assets/img/no-poster.jpg').trim(),
+        description: String(dramaData.description || '').trim(),
+        trailer_url: String(dramaData.trailer_url || '').trim(),
+        genreNames: genres
+      };
+      const idx = custom.findIndex(d => Number(d.id) === id);
+      if (idx !== -1) custom[idx] = entry;
+      else custom.push(entry);
+      setLocal(STORAGE_KEYS.CUSTOM_DRAMAS, custom);
+
+      const del = (getLocal(STORAGE_KEYS.DELETED_DRAMAS, []) || []).filter(x => Number(x) !== id);
+      setLocal(STORAGE_KEYS.DELETED_DRAMAS, del);
+      applyAdminOverlays();
+      return entry;
+    },
+
+    deleteDrama(dramaId) {
+      const id = Number(dramaId);
+      const del = getLocal(STORAGE_KEYS.DELETED_DRAMAS, []) || [];
+      if (!del.map(Number).includes(id)) del.push(id);
+      setLocal(STORAGE_KEYS.DELETED_DRAMAS, del);
+      applyAdminOverlays();
+      return true;
+    },
+
+    saveActor(actorData) {
+      const custom = getLocal(STORAGE_KEYS.CUSTOM_ACTORS, []);
+      const isEdit = Boolean(actorData.id);
+      const id = isEdit
+        ? Number(actorData.id)
+        : Math.max(0, ...(KLIST.actors || []).map(a => Number(a.id) || 0)) + 1;
+      const entry = {
+        id,
+        name: String(actorData.name || '').trim(),
+        birth_year: parseInt(actorData.birth_year, 10) || null,
+        gender: actorData.gender || 'Pria',
+        photo_url: String(actorData.photo_url || 'assets/img/no-photo.jpg').trim(),
+        bio: String(actorData.bio || '').trim()
+      };
+      const idx = custom.findIndex(a => Number(a.id) === id);
+      if (idx !== -1) custom[idx] = entry;
+      else custom.push(entry);
+      setLocal(STORAGE_KEYS.CUSTOM_ACTORS, custom);
+
+      const del = (getLocal(STORAGE_KEYS.DELETED_ACTORS, []) || []).filter(x => Number(x) !== id);
+      setLocal(STORAGE_KEYS.DELETED_ACTORS, del);
+      applyAdminOverlays();
+      return entry;
+    },
+
+    deleteActor(actorId) {
+      const id = Number(actorId);
+      const del = getLocal(STORAGE_KEYS.DELETED_ACTORS, []) || [];
+      if (!del.map(Number).includes(id)) del.push(id);
+      setLocal(STORAGE_KEYS.DELETED_ACTORS, del);
+      applyAdminOverlays();
+      return true;
+    },
+
+    // ----------------- CLOUD SYNC ADAPTER (Firebase / REST JSON) -----------------
+    getCloudConfig() {
+      return getLocal(STORAGE_KEYS.CLOUD_CONFIG, { endpoint: '', authToken: '' });
+    },
+
+    saveCloudConfig(cfg) {
+      const clean = {
+        endpoint: String(cfg?.endpoint || '').trim().replace(/\/+$/, ''),
+        authToken: String(cfg?.authToken || '').trim()
+      };
+      setLocal(STORAGE_KEYS.CLOUD_CONFIG, clean);
+      return clean;
+    },
+
+    _buildCloudUrl(userId, cfg) {
+      if (!cfg?.endpoint) throw new Error('URL Cloud Sync belum diisi.');
+      const safeKey = String(userId).replace(/[^a-zA-Z0-9_-]/g, '_');
+      if (cfg.endpoint.includes('firebaseio.com') || cfg.endpoint.includes('firebasedatabase.app')) {
+        const authQuery = cfg.authToken ? `?auth=${encodeURIComponent(cfg.authToken)}` : '';
+        return `${cfg.endpoint}/klist_users/${safeKey}.json${authQuery}`;
+      }
+      return `${cfg.endpoint}/klist_users/${safeKey}`;
+    },
+
+    async pushToCloud(userId) {
+      const cfg = this.getCloudConfig();
+      const url = this._buildCloudUrl(userId, cfg);
+      const backup = this.exportUserBackup(userId);
+      const headers = { 'Content-Type': 'application/json' };
+      if (cfg.authToken && !cfg.endpoint.includes('firebase')) {
+        headers['Authorization'] = `Bearer ${cfg.authToken}`;
+      }
+      const res = await fetch(url, { method: 'PUT', headers, body: JSON.stringify(backup) });
+      if (!res.ok) throw new Error(`Gagal sync ke cloud (HTTP ${res.status}).`);
+      this.logActivity(userId, { type: 'backup', title: 'Cloud Sync (Push)', detail: 'Data berhasil dikirim ke database cloud.' });
+      return true;
+    },
+
+    async pullFromCloud(userId) {
+      const cfg = this.getCloudConfig();
+      const url = this._buildCloudUrl(userId, cfg);
+      const headers = {};
+      if (cfg.authToken && !cfg.endpoint.includes('firebase')) {
+        headers['Authorization'] = `Bearer ${cfg.authToken}`;
+      }
+      const res = await fetch(url, { method: 'GET', headers });
+      if (!res.ok) throw new Error(`Gagal mengambil data dari cloud (HTTP ${res.status}).`);
+      const data = await res.json();
+      if (!data) throw new Error('Belum ada data tersimpan untuk akun ini di cloud.');
+      return this.importUserBackup(userId, data);
     },
 
     // ----------------- AUTHENTICATION -----------------

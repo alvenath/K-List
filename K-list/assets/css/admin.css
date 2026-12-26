@@ -1,0 +1,259 @@
+/* K-List Admin Dashboard Styles */
+
+.admin-container {
+  margin-top: 105px;
+  min-height: 80vh;
+  padding: 2rem 0 5rem;
+}
+
+.admin-title {
+  font-size: 2.5rem;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 0.3rem;
+}
+
+.admin-subtitle {
+  color: #888;
+  font-size: 1rem;
+  margin-bottom: 2rem;
+}
+
+.admin-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1.2rem;
+  margin-bottom: 2rem;
+}
+
+.admin-stat-card {
+  background: #141418;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 1.4rem;
+  text-align: center;
+}
+
+.stat-num {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: #E50914;
+}
+
+.stat-lbl {
+  color: #999;
+  font-size: 0.88rem;
+  margin-top: 0.2rem;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.admin-tab-btn {
+  background: #1a1a1f;
+  color: #bbb;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0.65rem 1.3rem;
+  border-radius: 50px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.admin-tab-btn.active,
+.admin-tab-btn:hover {
+  background: #E50914;
+  border-color: #E50914;
+  color: #fff;
+}
+
+.admin-pane {
+  display: none;
+  background: #141418;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  padding: 1.5rem;
+}
+
+.admin-pane.active {
+  display: block;
+}
+
+.admin-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+}
+
+.admin-input {
+  width: 100%;
+  background: #1f1f26;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 0.65rem 0.95rem;
+  font-family: inherit;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.admin-input:focus {
+  border-color: #E50914;
+}
+
+.admin-toolbar .admin-input {
+  max-width: 320px;
+}
+
+.admin-btn-primary {
+  background: #E50914;
+  color: #fff;
+  border: none;
+  padding: 0.65rem 1.35rem;
+  border-radius: 50px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.admin-btn-primary:hover {
+  background: #ff1e2b;
+}
+
+.admin-btn-ghost {
+  background: #25252d;
+  color: #ccc;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.6rem 1.2rem;
+  border-radius: 50px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.admin-table th {
+  color: #888;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  padding: 0.8rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.admin-table td {
+  padding: 0.8rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  vertical-align: middle;
+}
+
+.admin-thumb {
+  width: 42px;
+  height: 58px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.admin-thumb.round {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  object-position: top;
+}
+
+.admin-action-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: #eee;
+  border: none;
+  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-right: 0.35rem;
+}
+
+.admin-action-btn:hover {
+  background: #E50914;
+  color: #fff;
+}
+
+.admin-action-btn.danger {
+  background: rgba(231, 76, 60, 0.16);
+  color: #ff6b6b;
+}
+
+.admin-action-btn.danger:hover {
+  background: #e74c3c;
+  color: #fff;
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(8px);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.admin-modal {
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #16161b;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  padding: 1.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.admin-modal h3 {
+  color: #fff;
+  font-size: 1.3rem;
+  margin-bottom: 0.4rem;
+}
+
+.admin-modal label {
+  font-size: 0.82rem;
+  color: #aaa;
+  font-weight: 600;
+}
+
+.admin-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+}
+
+.admin-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.8rem;
+}

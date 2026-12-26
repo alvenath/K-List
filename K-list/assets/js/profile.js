@@ -17,6 +17,7 @@ async function initProfilePage() {
   setupTabs();
   setupModal();
   setupActorPickerModal();
+  setupCollectionsModals();
   setupSettingsTab();
 }
 
@@ -39,6 +40,7 @@ async function loadAllProfileData() {
   renderReviewsTab();
   renderScoreDistributionTab();
   renderActivityTab();
+  renderCollectionsTab();
 }
 
 // 1. RENDER PROFILE HEADER
@@ -356,10 +358,28 @@ function renderReviewsTab() {
           <span class="review-score-stars">★ ${r.rating} / 10</span>
         </div>
         <p class="review-body-text">${r.review_text || '(Tidak ada komentar tertulis)'}</p>
-        <span class="review-date">${dateStr}</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.6rem;margin-top:0.6rem;">
+          <span class="review-date">${dateStr}</span>
+          <div style="display:flex;gap:0.6rem;">
+            <a href="drama-detail.html?id=${r.drama_id}#review-form" class="btn-review-mini">Edit</a>
+            <button type="button" class="btn-review-mini danger" data-del-review-drama="${r.drama_id}">Hapus</button>
+          </div>
+        </div>
       </div>
     `;
   }).join('');
+
+  container.querySelectorAll('[data-del-review-drama]').forEach(btn => {
+    btn.onclick = async () => {
+      const did = parseInt(btn.dataset.delReviewDrama, 10);
+      if (!(await klistConfirm('Hapus review ini dari profilmu?', { title: 'Hapus Review', confirmText: 'Hapus' }))) return;
+      db.deleteReview(did, currentUser.id);
+      await loadAllProfileData();
+      if (typeof window.showWatchlistToast === 'function') {
+        window.showWatchlistToast('Review Dihapus', 'Review kamu telah dihapus.', 'removed');
+      }
+    };
+  });
 }
 
 // 6. RENDER SCORE DISTRIBUTION TAB
@@ -738,7 +758,133 @@ function renderActivityTab() {
   }).join('');
 }
 
-// 10. SETTINGS TAB (EXPORT/IMPORT BACKUP JSON & CHANGE PASSWORD)
+// 11. CUSTOM LISTS / COLLECTIONS
+let activeCollectionId = null;
+
+function renderCollectionsTab() {
+  const grid = document.getElementById('profile-collections-grid');
+  if (!grid || !db.getCustomLists) return;
+
+  const lists = db.getCustomLists(currentUser.id);
+  const allDramas = window.KLIST_DATA?.dramas || [];
+
+  if (lists.length === 0) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#777;padding:3rem 0;font-style:italic;">Belum ada koleksi buatan sendiri. Klik "+ Buat Koleksi Baru" untuk mulai mengelompokkan drama favoritmu!</div>`;
+    return;
+  }
+
+  grid.innerHTML = lists.map(col => {
+    const dramas = (col.drama_ids || []).map(id => allDramas.find(d => Number(d.id) === Number(id))).filter(Boolean);
+    const postersHtml = dramas.length > 0
+      ? dramas.slice(0, 6).map(d => `<img src="${encodeURI(d.poster_url || 'assets/img/no-poster.jpg')}" alt="${d.title}" title="${d.title}" onclick="location.href='drama-detail.html?id=${d.id}'" />`).join('')
+      : `<div class="collection-empty-posters">Belum ada drama</div>`;
+
+    return `
+      <div class="collection-card">
+        <div class="collection-head">
+          <div>
+            <h4>${col.name}</h4>
+            <p>${col.description || `${dramas.length} drama di koleksi ini`}</p>
+          </div>
+          <span class="collection-count">${dramas.length}</span>
+        </div>
+        <div class="collection-posters">${postersHtml}</div>
+        <div class="collection-actions">
+          <button type="button" class="btn-add-fav-actor" data-manage-col="${col.id}" data-col-name="${col.name.replace(/"/g, '&quot;')}">+ Tambah / Kelola Drama</button>
+          <button type="button" class="btn-text-danger" data-del-col="${col.id}">Hapus</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('[data-manage-col]').forEach(btn => {
+    btn.onclick = () => openCollectionDramaModal(btn.dataset.manageCol, btn.dataset.colName);
+  });
+
+  grid.querySelectorAll('[data-del-col]').forEach(btn => {
+    btn.onclick = async () => {
+      if (!(await klistConfirm('Hapus koleksi ini?', { title: 'Hapus Koleksi', confirmText: 'Hapus' }))) return;
+      db.deleteCustomList(currentUser.id, btn.dataset.delCol);
+      renderCollectionsTab();
+    };
+  });
+}
+
+function openCollectionDramaModal(listId, listName) {
+  activeCollectionId = listId;
+  const modal = document.getElementById('collection-drama-modal');
+  const titleEl = document.getElementById('collection-drama-modal-title');
+  const searchEl = document.getElementById('collection-drama-search');
+  if (titleEl) titleEl.textContent = `Kelola: ${listName}`;
+  if (searchEl) searchEl.value = '';
+  renderCollectionDramaPicker('');
+  if (modal) modal.style.display = 'flex';
+}
+
+function renderCollectionDramaPicker(query = '') {
+  const grid = document.getElementById('collection-drama-grid');
+  if (!grid || !activeCollectionId) return;
+  const lists = db.getCustomLists(currentUser.id);
+  const col = lists.find(l => l.id === activeCollectionId);
+  const inList = new Set((col?.drama_ids || []).map(Number));
+  const allDramas = window.KLIST_DATA?.dramas || [];
+  const q = query.toLowerCase().trim();
+  const filtered = q ? allDramas.filter(d => (d.title || '').toLowerCase().includes(q)) : allDramas;
+
+  grid.innerHTML = filtered.map(d => {
+    const selected = inList.has(Number(d.id));
+    return `
+      <div class="actor-picker-card ${selected ? 'selected' : ''}" data-pick-col-drama="${d.id}">
+        <span class="actor-picker-badge">${selected ? '✓' : '+'}</span>
+        <img src="${encodeURI(d.poster_url || 'assets/img/no-poster.jpg')}" alt="${d.title}" loading="lazy">
+        <div class="actor-picker-name" title="${d.title}">${d.title}</div>
+      </div>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('[data-pick-col-drama]').forEach(card => {
+    card.onclick = () => {
+      db.toggleDramaInCustomList(currentUser.id, activeCollectionId, Number(card.dataset.pickColDrama));
+      renderCollectionDramaPicker(document.getElementById('collection-drama-search')?.value || '');
+      renderCollectionsTab();
+    };
+  });
+}
+
+function setupCollectionsModals() {
+  const createModal = document.getElementById('create-collection-modal');
+  const openBtn = document.getElementById('btn-new-collection');
+  const closeBtn = document.getElementById('collection-modal-close');
+  const cancelBtn = document.getElementById('btn-cancel-collection');
+  const saveBtn = document.getElementById('btn-save-collection');
+  const nameIn = document.getElementById('input-collection-name');
+  const descIn = document.getElementById('input-collection-desc');
+
+  if (openBtn) openBtn.onclick = () => {
+    if (nameIn) nameIn.value = '';
+    if (descIn) descIn.value = '';
+    if (createModal) createModal.style.display = 'flex';
+  };
+  const closeCreate = () => { if (createModal) createModal.style.display = 'none'; };
+  if (closeBtn) closeBtn.onclick = closeCreate;
+  if (cancelBtn) cancelBtn.onclick = closeCreate;
+
+  if (saveBtn) saveBtn.onclick = async () => {
+    const name = nameIn?.value.trim() || '';
+    if (!name) return await klistAlert('Masukkan nama koleksi terlebih dahulu.', { title: 'Nama Kosong', variant: 'info' });
+    db.createCustomList(currentUser.id, { name, description: descIn?.value || '' });
+    closeCreate();
+    renderCollectionsTab();
+    renderActivityTab();
+  };
+
+  const dramaModal = document.getElementById('collection-drama-modal');
+  document.getElementById('collection-drama-close')?.addEventListener('click', () => { if (dramaModal) dramaModal.style.display = 'none'; });
+  document.getElementById('btn-collection-drama-done')?.addEventListener('click', () => { if (dramaModal) dramaModal.style.display = 'none'; });
+  document.getElementById('collection-drama-search')?.addEventListener('input', (e) => renderCollectionDramaPicker(e.target.value));
+}
+
+// 10. SETTINGS TAB (EXPORT/IMPORT BACKUP JSON, PASSWORD, & CLOUD SYNC)
 function setupSettingsTab() {
   const exportBtn = document.getElementById('btn-export-backup');
   const importInput = document.getElementById('input-import-backup');
@@ -824,6 +970,56 @@ function setupSettingsTab() {
       await klistAlert('Password akunmu berhasil disimpan! Password ini akan divalidasi saat kamu login berikutnya.', { title: 'Password Diperbarui 🔒', variant: 'success' });
     };
   }
+
+  // Cloud Sync Adapter
+  const endpointIn = document.getElementById('input-cloud-endpoint');
+  const tokenIn = document.getElementById('input-cloud-token');
+  const saveCloudBtn = document.getElementById('btn-cloud-save');
+  const pushCloudBtn = document.getElementById('btn-cloud-push');
+  const pullCloudBtn = document.getElementById('btn-cloud-pull');
+
+  if (db.getCloudConfig) {
+    const cfg = db.getCloudConfig();
+    if (endpointIn) endpointIn.value = cfg.endpoint || '';
+    if (tokenIn) tokenIn.value = cfg.authToken || '';
+  }
+
+  if (saveCloudBtn) saveCloudBtn.onclick = async () => {
+    db.saveCloudConfig({ endpoint: endpointIn?.value || '', authToken: tokenIn?.value || '' });
+    await klistAlert('Konfigurasi Cloud Sync berhasil disimpan.', { title: 'Tersimpan ☁️', variant: 'success' });
+  };
+
+  if (pushCloudBtn) pushCloudBtn.onclick = async () => {
+    try {
+      db.saveCloudConfig({ endpoint: endpointIn?.value || '', authToken: tokenIn?.value || '' });
+      pushCloudBtn.disabled = true;
+      pushCloudBtn.textContent = 'Mengirim...';
+      await db.pushToCloud(currentUser.id);
+      renderActivityTab();
+      await klistAlert('Seluruh datamu berhasil dikirim ke database cloud!', { title: 'Push Berhasil ☁️', variant: 'success' });
+    } catch (err) {
+      await klistAlert(err.message || 'Gagal push ke cloud.', { title: 'Gagal Sync', variant: 'danger' });
+    } finally {
+      pushCloudBtn.disabled = false;
+      pushCloudBtn.textContent = '↑ Push ke Cloud';
+    }
+  };
+
+  if (pullCloudBtn) pullCloudBtn.onclick = async () => {
+    try {
+      db.saveCloudConfig({ endpoint: endpointIn?.value || '', authToken: tokenIn?.value || '' });
+      pullCloudBtn.disabled = true;
+      pullCloudBtn.textContent = 'Mengambil...';
+      const res = await db.pullFromCloud(currentUser.id);
+      await loadAllProfileData();
+      await klistAlert(`Data cloud berhasil ditarik! (${res.importedWatchlist} drama & ${res.importedReviews} review).`, { title: 'Pull Berhasil ☁️', variant: 'success' });
+    } catch (err) {
+      await klistAlert(err.message || 'Gagal pull dari cloud.', { title: 'Gagal Sync', variant: 'danger' });
+    } finally {
+      pullCloudBtn.disabled = false;
+      pullCloudBtn.textContent = '↓ Pull dari Cloud';
+    }
+  };
 }
 
 document.addEventListener('DOMContentLoaded', initProfilePage);

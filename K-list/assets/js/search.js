@@ -48,23 +48,26 @@ async function fetchSearchResults(query) {
         return;
     }
 
-    if (!dramas || dramas.length === 0) {
-        if (resultsGrid) resultsGrid.innerHTML = `<p style="text-align:center;padding:3rem;">Tidak ditemukan hasil untuk "${query}".</p>`;
+    const actors = (window.KLIST_DATA?.actors || [])
+        .filter(a => (a.name || '').toLowerCase().includes(query) || (a.bio || '').toLowerCase().includes(query));
+
+    if ((!dramas || dramas.length === 0) && actors.length === 0) {
+        if (resultsGrid) resultsGrid.innerHTML = `<p style="text-align:center;padding:3rem;grid-column:1/-1;">Tidak ditemukan drama atau aktor untuk "${query}".</p>`;
         return;
     }
 
-    renderResults(dramas);
+    renderResults(dramas || [], actors);
 }
 
-function renderResults(dramas) {
+function renderResults(dramas, actors = []) {
     if (!resultsGrid) return;
-    
-    resultsGrid.innerHTML = dramas.map(drama => `
+
+    const dramaHtml = dramas.map(drama => `
         <div class="drama-card" onclick="if(!event.target.closest('button[data-drama-id], .klist-status-popover')) location.href='drama-detail.html?id=${drama.id}'" style="position:relative; cursor:pointer;">
             <img 
-                src="${drama.poster_url || 'https://via.placeholder.com/300x450/111/fff?text=No+Poster'}" 
+                src="${encodeURI(drama.poster_url || 'assets/img/no-poster.jpg')}" 
                 alt="${drama.title}"
-                onerror="this.onerror=null;this.src='https://via.placeholder.com/300x450/111/fff?text=No+Poster';"
+                onerror="this.onerror=null;this.src='assets/img/no-poster.jpg';"
             >
             <button type="button" class="watchlist-add" data-drama-id="${drama.id}" title="Tambah ke Watchlist">+</button>
             <div class="drama-info">
@@ -75,6 +78,26 @@ function renderResults(dramas) {
             </div>
         </div>
     `).join('');
+
+    const actorHtml = actors.map(actor => `
+        <div class="drama-card" onclick="location.href='actor-detail.html?id=${actor.id}'" style="position:relative; cursor:pointer; border-color: rgba(229,9,20,0.3);">
+            <img 
+                src="${encodeURI(actor.photo_url || 'assets/img/no-photo.jpg')}" 
+                alt="${actor.name}"
+                style="object-position: top;"
+                onerror="this.onerror=null;this.src='assets/img/no-photo.jpg';"
+            >
+            <span style="position:absolute;top:10px;left:10px;background:#E50914;color:#fff;font-size:0.7rem;font-weight:700;padding:3px 9px;border-radius:20px;">AKTOR</span>
+            <div class="drama-info">
+                <h3>${actor.name}</h3>
+                <p class="drama-year">${actor.gender || ''} ${actor.birth_year ? `• ${actor.birth_year}` : ''}</p>
+                <p class="drama-snippet">${(actor.bio || 'Aktor/Aktris Korea.').substring(0, 100)}...</p>
+                <a href="actor-detail.html?id=${actor.id}" class="detail-link">Lihat Profil Aktor &rarr;</a>
+            </div>
+        </div>
+    `).join('');
+
+    resultsGrid.innerHTML = dramaHtml + actorHtml;
 
     if (typeof initWatchlistButtons === 'function') {
         initWatchlistButtons();

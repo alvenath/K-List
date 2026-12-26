@@ -16,36 +16,56 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-
-  const { data: dramas, error } = await supabase
+  const { data: dramas } = await supabase
     .from('dramas')
     .select('id, title, year, poster_url')
     .ilike('title', `%${query}%`)
-    .limit(10);
+    .limit(6);
 
-  console.log('Error kalau ada:', error);
+  const qLower = query.toLowerCase();
+  const actors = (window.KLIST_DATA?.actors || [])
+    .filter(a => (a.name || '').toLowerCase().includes(qLower))
+    .slice(0, 4);
 
-  if (error || !dramas || dramas.length === 0) {
-    console.log('No data or error - render pesan kosong');
-    suggestionsContainer.innerHTML = '<div class="no-result">Tidak ditemukan drama</div>';
+  if ((!dramas || dramas.length === 0) && actors.length === 0) {
+    suggestionsContainer.innerHTML = '<div class="no-result">Tidak ditemukan drama atau aktor</div>';
     suggestionsContainer.classList.add('show');
+    currentSuggestions = [];
     return;
   }
 
-  currentSuggestions = dramas;
+  currentSuggestions = [
+    ...(dramas || []).map(d => ({ type: 'drama', id: d.id })),
+    ...actors.map(a => ({ type: 'actor', id: a.id }))
+  ];
 
-
-  const htmlToRender = dramas.map(d => `
-    <div class="suggestion-item" data-id="${d.id || 'undefined'}">
-      <img src="${d.poster_url || 'https://via.placeholder.com/70x100/222/666?text=No+Poster'}" loading="lazy" alt="${d.title || 'No Title'}">
-      <div>
-        <div class="suggestion-title">${d.title || 'Untitled'}</div>
-        <div class="suggestion-year">${d.year || '−'}</div>
+  const dramaHtml = (dramas || []).length > 0 ? `
+    <div class="suggestion-group-label" style="padding:6px 12px;font-size:0.72rem;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:0.5px;">Drama</div>
+    ${dramas.map(d => `
+      <div class="suggestion-item" data-type="drama" data-id="${d.id}">
+        <img src="${encodeURI(d.poster_url || 'assets/img/no-poster.jpg')}" loading="lazy" alt="${d.title || 'No Title'}">
+        <div>
+          <div class="suggestion-title">${d.title || 'Untitled'}</div>
+          <div class="suggestion-year">${d.year || '−'}</div>
+        </div>
       </div>
-    </div>
-  `).join('');
+    `).join('')}
+  ` : '';
 
-  suggestionsContainer.innerHTML = htmlToRender;
+  const actorHtml = actors.length > 0 ? `
+    <div class="suggestion-group-label" style="padding:6px 12px;font-size:0.72rem;font-weight:700;color:#E50914;text-transform:uppercase;letter-spacing:0.5px;border-top:1px solid rgba(255,255,255,0.06);">Aktor & Aktris</div>
+    ${actors.map(a => `
+      <div class="suggestion-item" data-type="actor" data-id="${a.id}">
+        <img src="${encodeURI(a.photo_url || 'assets/img/no-photo.jpg')}" loading="lazy" alt="${a.name}" style="border-radius:50%;object-fit:cover;object-position:top;">
+        <div>
+          <div class="suggestion-title">${a.name}</div>
+          <div class="suggestion-year">${a.gender || 'Aktor'} ${a.birth_year ? `• ${a.birth_year}` : ''}</div>
+        </div>
+      </div>
+    `).join('')}
+  ` : '';
+
+  suggestionsContainer.innerHTML = dramaHtml + actorHtml;
   suggestionsContainer.classList.add('show');
 };
 
@@ -56,12 +76,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
   suggestionsContainer.addEventListener('click', (e) => {
     const item = e.target.closest('.suggestion-item');
-    if (item) window.location.href = `drama-detail.html?id=${item.dataset.id}`;
+    if (!item) return;
+    if (item.dataset.type === 'actor') {
+      window.location.href = `actor-detail.html?id=${item.dataset.id}`;
+    } else {
+      window.location.href = `drama-detail.html?id=${item.dataset.id}`;
+    }
   });
 
   const goFirst = () => {
     if (currentSuggestions.length > 0) {
-      window.location.href = `drama-detail.html?id=${currentSuggestions[0].id}`;
+      const first = currentSuggestions[0];
+      window.location.href = first.type === 'actor'
+        ? `actor-detail.html?id=${first.id}`
+        : `drama-detail.html?id=${first.id}`;
     }
   };
 

@@ -89,3 +89,4 @@ async function initActorDetail() {
 }
 
 document.addEventListener('DOMContentLoaded', initActorDetail);
+

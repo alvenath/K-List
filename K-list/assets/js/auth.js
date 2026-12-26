@@ -47,6 +47,21 @@ async function updateUI(user) {
       userBtn.innerHTML = `<img src="${avatarSrc}" alt="Avatar" onerror="this.onerror=null;this.src='assets/img/Avatar.jpg';" />`;
     }
 
+    if (userDropdown && (user.role === "admin" || user.email === "admin@klist.com")) {
+      let adminLink = document.getElementById("admin-link");
+      if (!adminLink) {
+        adminLink = document.createElement("a");
+        adminLink.id = "admin-link";
+        adminLink.href = "admin.html";
+        adminLink.innerHTML = "⚙️ Admin Panel";
+        userDropdown.insertBefore(adminLink, logoutBtn || userDropdown.firstChild);
+      }
+      adminLink.style.display = "block";
+    } else {
+      const adminLink = document.getElementById("admin-link");
+      if (adminLink) adminLink.remove();
+    }
+
   // JIKA USER LOGOUT / BELUM LOGIN
   } else {
     const userBtn = document.getElementById("user-btn");
@@ -91,3 +106,10 @@ document.addEventListener("click", async (e) => {
     if (!error) location.href = "login.html";
   }
 });
+
+// PWA Service Worker Registration
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
